@@ -1,7 +1,7 @@
 .PHONY: check tools-check backend-check up down migrate run web worker \
 	tools-lint tools-types tools-test map \
 	backend-lint backend-types backend-migrations backend-deploy-check backend-test \
-	frontend-check frontend-install frontend-lint frontend-format frontend-types frontend-test frontend-build
+	api-types api-types-check frontend-check frontend-install frontend-lint frontend-format frontend-types frontend-test frontend-build
 
 # The port Django listens on with `make run`.
 PORT ?= 8050
@@ -9,7 +9,7 @@ PORT ?= 8050
 # Long enough to pass Django's own check on the key. Used for nothing else.
 DEPLOY_CHECK_KEY := deploy-check-only-never-a-real-key-0123456789-abcdefghij
 
-check: tools-check backend-check frontend-check
+check: tools-check backend-check frontend-check api-types-check
 
 # ---- Tools and feature map ----
 
@@ -70,6 +70,22 @@ frontend-test:
 
 frontend-build:
 	cd frontend && npm run build
+
+# ---- API types: the frontend's types are generated from the backend's schema ----
+
+API_TYPES := frontend/src/api/schema.d.ts
+# Inside frontend/node_modules, which git ignores and `npm ci` replaces.
+API_SCHEMA := frontend/node_modules/.tmp/schema.yaml
+
+# Writes the backend's OpenAPI schema, then the TypeScript types made from it.
+api-types:
+	mkdir -p frontend/node_modules/.tmp
+	cd backend && uv run python manage.py spectacular --settings=config.settings.test --file ../$(API_SCHEMA)
+	cd frontend && npx openapi-typescript ../$(API_SCHEMA) --output ../$(API_TYPES) && npx prettier --write ../$(API_TYPES)
+
+# Fails when the committed types no longer match the backend. Run `make api-types` to fix.
+api-types-check: api-types
+	git diff --exit-code -- $(API_TYPES)
 
 # ---- Running it on your machine ----
 
