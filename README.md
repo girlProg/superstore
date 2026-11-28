@@ -1,10 +1,10 @@
 # Superstore
 
-Online ordering for a single supermarket, in the style of a food-delivery app. Customers see what the store has on its shelves, fill a basket, pay and follow their order to the door. The first store is Cost Cutters. It is one mobile-first web app: a Django backend and a React frontend.
+Online ordering for a single supermarket, in the style of a food-delivery app. Customers see what the store has on its shelves, fill a basket, pay and follow their order to the door. It is one mobile-first web app: a Django backend and a React frontend.
 
 ## Why it exists
 
-Most supermarkets in Abuja have no up-to-date website. An order is placed by sending a list over WhatsApp, or through a courier app whose rider then messages the customer from the aisle. A typical order goes like this:
+Many supermarkets have no up-to-date website. An order is placed by sending a list over WhatsApp, or through a courier app whose rider then messages the customer from the aisle. A typical order goes like this:
 
 1. The shopper reaches the shelf and finds an item is finished. They send a photo of something else and wait for the customer to reply.
 2. The customer says no and asks for a refund. The shopper reads the reply as "cancel the order", and the conversation turns into an argument.

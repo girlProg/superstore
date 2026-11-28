@@ -1,6 +1,6 @@
 # Superstore
 
-An ordering app for one supermarket, in the style of a food-delivery app: customers browse the store's products, fill a basket and order for delivery. The first client is Cost Cutters. It is one mobile-first web app, a Django backend and a React frontend.
+An ordering app for one supermarket, in the style of a food-delivery app: customers browse the store's products, fill a basket and order for delivery. It is one mobile-first web app, a Django backend and a React frontend.
 
 - This repository is public. Never commit client documents, prices agreed with a client, customer data, keys or anything else confidential. Plans and client material stay outside the repository.
 - Requirements are the tickets in `board/features.yaml`. Build a ticket only when its `status` is `ready`. The owner sets that.
