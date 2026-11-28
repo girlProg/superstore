@@ -1,0 +1,48 @@
+# The feature map: every ticket on the board.
+#
+# FR- tickets are features agreed with the owner in chat. ENG- tickets are engineering
+# work, and CR- tickets are changes asked for after launch.
+#
+# status: draft until the owner says the ticket is ready to build.
+# questions: open questions that block the ticket until answered.
+# Optional per ticket: notes (text for every role), holds ([build], [release]),
+# priority (true to pick the ticket up first).
+#
+# `make map` checks this file.
+
+version: 1
+
+questions: {}
+
+tickets:
+  - id: ENG-01
+    title: Repository skeleton, feature map and path rules
+    module: tooling
+    risk: medium
+    status: ready
+    requirement: >-
+      Create the repository layout, the feature map with its validator, and the path rules
+      that keep each role inside its own files.
+    test: >-
+      make check passes; the path rules refuse a build branch that touches a test.
+
+  - id: ENG-02
+    title: Backend scaffold
+    module: tooling
+    risk: medium
+    status: ready
+    requirement: >-
+      A Django project with strict lint and types, tests, generated data only, and Docker
+      Compose for local use.
+    test: >-
+      The checks pass on an empty project, and migrations apply from an empty database.
+
+  - id: ENG-03
+    title: Frontend toolchain
+    module: tooling
+    risk: medium
+    status: ready
+    requirement: >-
+      The React toolchain with strict types, typed lint rules and a test runner. No screens.
+    test: >-
+      The checks pass and the build produces a bundle.

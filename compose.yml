@@ -1,0 +1,33 @@
+# The two services the backend needs on a developer's machine. Django itself
+# runs outside Docker (see the Makefile). Ports are bound to this machine only.
+name: superstore
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: superstore
+      POSTGRES_USER: superstore
+      POSTGRES_PASSWORD: superstore-local-only
+    ports:
+      - "127.0.0.1:${SUPERSTORE_POSTGRES_PORT:-5450}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superstore -d superstore"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  redis:
+    image: redis:8
+    ports:
+      - "127.0.0.1:${SUPERSTORE_REDIS_PORT:-6400}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+volumes:
+  postgres-data: {}
