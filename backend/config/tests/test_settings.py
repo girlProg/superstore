@@ -19,9 +19,9 @@ def test_argon2_is_installed() -> None:
     assert hasher.encode("a-long-passphrase", hasher.salt()).startswith("argon2$")
 
 
-def test_times_are_kept_with_a_zone_in_utc() -> None:
+def test_times_are_kept_with_a_zone_and_shown_in_nigerian_time() -> None:
     assert settings.USE_TZ
-    assert settings.TIME_ZONE == "UTC"
+    assert settings.TIME_ZONE == "Africa/Lagos"
 
 
 def test_every_request_is_one_database_transaction() -> None:

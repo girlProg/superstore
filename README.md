@@ -1,6 +1,6 @@
 # Superstore
 
-Online ordering for a single supermarket, in the style of a food-delivery app. Customers see what the store has on its shelves, fill a basket, pay and follow their order to the door. The first store is Cost Cutters. It is one mobile-first web app: a Django backend and a React frontend.
+Online ordering for a single supermarket, in the style of a food-delivery app. Customers see what the store has on its shelves, fill a basket, pay and follow their order to the door. It is one mobile-first web app: a Django backend and a React frontend.
 
 ## Why it exists
 
