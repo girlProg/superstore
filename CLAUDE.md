@@ -11,4 +11,5 @@ An ordering app for one supermarket, in the style of a food-delivery app: custom
 - Build no screen without a reference image from the owner.
 - Use generated data only: never real customer data, never a live payment key.
 - Commits and pull requests carry no co-author line and no tool footer. Branches are named `<role>-<ticket>`, never `claude/...`.
+- `main` is protected: every change goes through a pull request whose checks pass. Never push to `main`.
 - Run `make check` before pushing.
