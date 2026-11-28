@@ -71,7 +71,8 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "en-gb"
-TIME_ZONE = "Africa/Lagos"
+# The store's own time zone is a requirement still to be settled.
+TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
