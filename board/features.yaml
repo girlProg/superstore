@@ -46,3 +46,95 @@ tickets:
       The React toolchain with strict types, typed lint rules and a test runner. No screens.
     test: >-
       The checks pass and the build produces a bundle.
+
+  - id: FR-01
+    title: The shelf
+    module: catalog
+    risk: medium
+    status: draft
+    requirement: >-
+      Products with name, size, price, photo and category, and their stock level. Staff keep
+      products, prices and stock current in the admin. No customer screen in this ticket.
+    test: >-
+      Staff can add a product and change its price and stock level in the admin, and the new
+      values show when the product is read back.
+
+  - id: FR-02
+    title: Browse and search
+    module: catalog
+    risk: low
+    status: draft
+    requirement: >-
+      Customers browse the shelf by category on their phone and search it by name.
+    test: >-
+      A customer finds a product by browsing its category and by searching its name.
+
+  - id: FR-03
+    title: Customer accounts
+    module: accounts
+    risk: high
+    status: draft
+    requirement: >-
+      Customers sign in, keep a delivery address and see their past orders.
+    test: >-
+      A customer signs in, saves an address and sees only their own past orders.
+
+  - id: FR-04
+    title: Basket
+    module: basket
+    risk: medium
+    status: draft
+    requirement: >-
+      A customer puts products in a basket and chooses, for each item, what should happen if
+      it is missing.
+    test: >-
+      A basket keeps the quantity and the missing-item choice for each item, and totals the
+      prices from the shelf.
+
+  - id: FR-05
+    title: Checkout and payment
+    module: checkout
+    risk: high
+    status: draft
+    requirement: >-
+      A customer gives a delivery address and time, and pays for the basket. How payment is
+      taken is still to be decided.
+    test: >-
+      A basket with a delivery address and time can be paid, and the payment is recorded
+      against the order.
+
+  - id: FR-06
+    title: Shopper's list
+    module: fulfilment
+    risk: medium
+    status: draft
+    requirement: >-
+      Staff pick each order from a list. When an item is missing, staff offer the customer a
+      swap as a one-tap choice.
+    test: >-
+      Staff mark each item picked, and a swap offered to the customer is recorded with the
+      customer's one-tap answer.
+
+  - id: FR-07
+    title: Money settled
+    module: payments
+    risk: high
+    status: draft
+    requirement: >-
+      The app works out refunds for missing items and the difference when a price has changed,
+      and records what is owed for each order.
+    test: >-
+      For an order with one missing item and one changed price, the refund and the price
+      difference match the amounts worked out by hand.
+
+  - id: FR-08
+    title: Follow the order
+    module: orders
+    risk: medium
+    status: draft
+    requirement: >-
+      One order record with a status, from basket to delivery, and a short order number that
+      customers and staff can read out.
+    test: >-
+      An order moves through its statuses in order, and each order has a short number that
+      is unique.
