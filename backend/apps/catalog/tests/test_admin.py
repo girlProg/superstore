@@ -129,10 +129,21 @@ def test_staff_search_the_list_by_name(staff_client: Client) -> None:
 
 
 def test_staff_filter_the_list_by_category(staff_client: Client) -> None:
-    puffs = ProductFactory.create(name="Cheese puffs")
+    ProductFactory.create(name="Cheese puffs", category=CategoryFactory.create(name="Snacks"))
     ProductFactory.create(name="Table salt")
+    list_url = reverse("admin:catalog_product_changelist")
 
-    assert listed(staff_client, category__id__exact=str(puffs.category.id)) == {"Cheese puffs"}
+    # Follow the choice the page offers: Django accepts a hand-typed category
+    # query even when the list has no category filter.
+    changelist = staff_client.get(list_url).context["cl"]
+    offered = {
+        choice["display"]: choice["query_string"]
+        for spec in changelist.filter_specs
+        for choice in spec.choices(changelist)
+    }
+    response = staff_client.get(list_url + offered["Snacks"])
+
+    assert [product.name for product in response.context["cl"].result_list] == ["Cheese puffs"]
 
 
 @pytest.mark.parametrize(
