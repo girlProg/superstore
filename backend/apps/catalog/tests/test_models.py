@@ -1,0 +1,98 @@
+"""The rules in the FR-01 notes in board/features.yaml, and ADR 0001 for ids."""
+
+from decimal import Decimal
+
+import pytest
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError
+from django.db.models import ProtectedError
+
+from apps.catalog.models import Category, Product
+from apps.catalog.tests.factories import CategoryFactory, ProductFactory
+
+pytestmark = pytest.mark.django_db
+
+
+def test_category_and_product_ids_are_time_ordered_uuids() -> None:
+    product = ProductFactory.create()
+
+    assert product.id.version == 7
+    assert product.category.id.version == 7
+
+
+def test_two_products_cannot_share_a_name_and_size_in_any_capitals() -> None:
+    ProductFactory.create(name="Cheese puffs", size="Big")
+    again = ProductFactory.build(name="CHEESE PUFFS", size="big", category=CategoryFactory.create())
+
+    with pytest.raises(ValidationError, match="A product with this name and size already exists"):
+        again.full_clean()
+    with pytest.raises(IntegrityError):
+        again.save()
+
+
+def test_each_size_of_a_name_is_its_own_product() -> None:
+    ProductFactory.create(name="Cheese puffs", size="Big")
+    small = ProductFactory.build(
+        name="Cheese puffs", size="Small", category=CategoryFactory.create()
+    )
+
+    small.full_clean()
+    small.save()
+
+    assert Product.objects.filter(name="Cheese puffs").count() == 2
+
+
+def test_two_categories_cannot_share_a_name_in_any_capitals() -> None:
+    CategoryFactory.create(name="Snacks")
+
+    with pytest.raises(ValidationError, match="A category with this name already exists"):
+        Category(name="snacks").full_clean()
+
+
+@pytest.mark.parametrize("price", [Decimal("0.00"), Decimal("-1.00")])
+def test_a_price_must_be_more_than_zero(price: Decimal) -> None:
+    product = ProductFactory.build(price=price, category=CategoryFactory.create())
+
+    with pytest.raises(ValidationError) as refused:
+        product.full_clean()
+    assert "price" in refused.value.message_dict
+    with pytest.raises(IntegrityError):
+        product.save()
+
+
+def test_a_price_of_one_kobo_is_kept_exactly() -> None:
+    product = ProductFactory.build(price=Decimal("0.01"), category=CategoryFactory.create())
+
+    product.full_clean()
+    product.save()
+    product.refresh_from_db()
+
+    assert product.price == Decimal("0.01")
+
+
+def test_size_and_photo_may_be_empty_and_the_stock_level_starts_at_zero() -> None:
+    product = Product(name="Table salt", price=Decimal("150.00"), category=CategoryFactory.create())
+
+    product.full_clean()
+    product.save()
+    product.refresh_from_db()
+
+    assert product.size == ""
+    assert not product.photo
+    assert product.stock_level == 0
+
+
+def test_a_stock_level_cannot_be_below_zero() -> None:
+    product = ProductFactory.build(stock_level=-1, category=CategoryFactory.create())
+
+    with pytest.raises(ValidationError) as refused:
+        product.full_clean()
+
+    assert "stock_level" in refused.value.message_dict
+
+
+def test_a_category_that_a_product_uses_cannot_be_deleted() -> None:
+    product = ProductFactory.create()
+
+    with pytest.raises(ProtectedError):
+        product.category.delete()
