@@ -64,7 +64,7 @@ make web       # the frontend's dev server
 make check
 ```
 
-This runs the linter, the type checker and the tests for the tools, the backend and the frontend, the feature-map validator, a check that every model change has a migration, Django's deployment check against the production settings, the frontend build (with accessibility lint rules), and a check that the frontend's API types match the backend. The backend's tests need `make up` first.
+This runs the linter, the type checker and the tests for the tools, the backend and the frontend, the feature-map validator, a check that every model change has a migration, Django's deployment check against the production settings, the frontend build (with accessibility lint rules), and a check that the frontend's API types match the backend. The backend's tests run the role tests in `tests/` (the acceptance and challenge tests) as well as the backend's own, and they need `make up` first.
 
 ## How work is done
 

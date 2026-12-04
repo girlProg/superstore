@@ -46,7 +46,7 @@ backend-deploy-check:
 	cd backend && DJANGO_SECRET_KEY=$(DEPLOY_CHECK_KEY) uv run python manage.py check --deploy --fail-level WARNING --settings=config.settings.production
 
 backend-test:
-	cd backend && uv run pytest
+	cd backend && uv run pytest apps config ../tests
 
 # ---- Frontend: needs Node 26 (frontend/.nvmrc) ----
 
