@@ -14,6 +14,9 @@ node_modules/
 dist/
 coverage/
 
+# Screenshots and traces from failed browser tests
+test-results/
+
 # Environment and secrets
 .env
 .env.*

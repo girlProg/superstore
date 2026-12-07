@@ -1,7 +1,8 @@
 .PHONY: check tools-check backend-check up down migrate run web worker \
 	tools-lint tools-types tools-test map \
 	backend-lint backend-types backend-migrations backend-deploy-check backend-test \
-	api-types api-types-check frontend-check frontend-install frontend-lint frontend-format frontend-types frontend-test frontend-build
+	api-types api-types-check frontend-check frontend-install frontend-lint frontend-format frontend-types frontend-test frontend-build \
+	browser-check browser-install browser-test
 
 # The port Django listens on with `make run`.
 PORT ?= 8050
@@ -9,7 +10,7 @@ PORT ?= 8050
 # Long enough to pass Django's own check on the key. Used for nothing else.
 DEPLOY_CHECK_KEY := deploy-check-only-never-a-real-key-0123456789-abcdefghij
 
-check: tools-check backend-check frontend-check api-types-check
+check: tools-check backend-check frontend-check api-types-check browser-check
 
 # ---- Tools and feature map ----
 
@@ -45,8 +46,9 @@ backend-migrations:
 backend-deploy-check:
 	cd backend && DJANGO_SECRET_KEY=$(DEPLOY_CHECK_KEY) uv run python manage.py check --deploy --fail-level WARNING --settings=config.settings.production
 
+# The tests that drive a browser run in `make browser-test` instead.
 backend-test:
-	cd backend && uv run pytest apps config ../tests
+	cd backend && uv run pytest apps config ../tests -m "not browser"
 
 # ---- Frontend: needs Node 26 (frontend/.nvmrc) ----
 
@@ -70,6 +72,23 @@ frontend-test:
 
 frontend-build:
 	cd frontend && npm run build
+
+# ---- Browser tests: a real browser taps through the shop at phone width ----
+# Needs what the backend and the frontend need. Builds the shop, then runs every test
+# under tests/ that drives a browser.
+
+browser-check: frontend-install frontend-build browser-install browser-test
+
+# Downloads the browser the first time; after that it finds it and does nothing.
+browser-install:
+	cd backend && uv run playwright install chromium
+
+# Runs against the shop as `make frontend-build` last built it. A failing test leaves a
+# screenshot and a trace in backend/test-results/. pytest finds the backend's settings
+# through the paths it is given, and ../tests alone leads to none, so -c names them.
+browser-test:
+	cd backend && uv run pytest -c pyproject.toml ../tests -m browser --no-cov \
+		--screenshot only-on-failure --tracing retain-on-failure
 
 # ---- API types: the frontend's types are generated from the backend's schema ----
 
