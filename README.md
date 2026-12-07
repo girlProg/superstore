@@ -33,6 +33,7 @@ These are the aims. Each feature is defined with the owner as a ticket in `board
 | `backend/` | The Django project: the API, the admin and background jobs |
 | `frontend/` | The React app. `src/api/schema.d.ts` is generated from the backend; do not edit it |
 | `compose.yml` | Postgres 18 and Redis for a developer's machine |
+| `deploy/`, `compose.openship.yml`, `openship.json` | Staging on Openship; `deploy/README.md` explains them |
 | `docs/adr/` | Decisions about the system, each with its reason |
 | `docs/workflow/adr/` | Decisions about how the system is built |
 | `tools/` | Repository tooling: the feature-map validator and the path rules |

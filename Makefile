@@ -10,6 +10,11 @@ PORT ?= 8050
 # Long enough to pass Django's own check on the key. Used for nothing else.
 DEPLOY_CHECK_KEY := deploy-check-only-never-a-real-key-0123456789-abcdefghij
 
+# The production settings read where photos are kept. The check connects to none of it.
+DEPLOY_CHECK_STORAGE := OBJECT_STORAGE_BUCKET=unused OBJECT_STORAGE_ENDPOINT=https://unused.invalid \
+	OBJECT_STORAGE_REGION=unused OBJECT_STORAGE_ACCESS_KEY=unused OBJECT_STORAGE_SECRET_KEY=unused \
+	OBJECT_STORAGE_PUBLIC_DOMAIN=unused.invalid
+
 check: tools-check backend-check frontend-check api-types-check browser-check
 
 # ---- Tools and feature map ----
@@ -44,7 +49,7 @@ backend-migrations:
 
 # Loads the production settings and fails on any of Django's deployment warnings.
 backend-deploy-check:
-	cd backend && DJANGO_SECRET_KEY=$(DEPLOY_CHECK_KEY) uv run python manage.py check --deploy --fail-level WARNING --settings=config.settings.production
+	cd backend && DJANGO_SECRET_KEY=$(DEPLOY_CHECK_KEY) $(DEPLOY_CHECK_STORAGE) uv run python manage.py check --deploy --fail-level WARNING --settings=config.settings.production
 
 # The tests that drive a browser run in `make browser-test` instead.
 backend-test:
