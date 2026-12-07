@@ -8,8 +8,6 @@ The build provides three read-only addresses, open to anyone, each list unpaged:
   in the order the shop shows them. "category" is the category's id and "photo"
   is a media address or null.
 - GET /api/v1/products/<id>/ answers one product in the same shape.
-
-These tests are skipped until the build adds the category or product address.
 """
 
 from decimal import Decimal
@@ -19,7 +17,6 @@ from urllib.parse import unquote, urlsplit
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.urls import Resolver404, resolve
 from PIL import Image
 from rest_framework.test import APIClient
 
@@ -34,21 +31,7 @@ CATEGORIES = "/api/v1/categories/"
 PRODUCTS = "/api/v1/products/"
 
 
-def is_routed(address: str) -> bool:
-    try:
-        resolve(address)
-    except Resolver404:
-        return False
-    return True
-
-
-pytestmark = [
-    pytest.mark.django_db,
-    pytest.mark.skipif(
-        not (is_routed(CATEGORIES) or is_routed(PRODUCTS)),
-        reason="FR-02, browse and search, is not built yet",
-    ),
-]
+pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture(autouse=True)
