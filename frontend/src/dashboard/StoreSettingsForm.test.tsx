@@ -1,0 +1,121 @@
+// FR-10 and FR-09: staff change the store in the dashboard, and only staff.
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+
+import { openShop, STAFF, STORE } from "../test-shop";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const save = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+};
+
+test("a week with a gap is not sent", async () => {
+  const sent = openShop("/dashboard/store");
+
+  fireEvent.change(await screen.findByLabelText("Friday closes"), { target: { value: "" } });
+  save();
+
+  expect(
+    await screen.findByText("Give an opening and a closing time for every day."),
+  ).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+test("a new logo goes first, as a file, then the rest, each with the session's token", async () => {
+  const sent = openShop("/dashboard/store");
+  const picture = new File(["generated"], "logo.png", { type: "image/png" });
+
+  fireEvent.change(await screen.findByLabelText("Logo"), { target: { files: [picture] } });
+  save();
+
+  expect(await screen.findByText(/^Saved\./)).toBeVisible();
+  expect(sent.map((each) => [each.body instanceof FormData, each.token])).toEqual([
+    [true, STAFF.csrf_token],
+    [false, STAFF.csrf_token],
+  ]);
+});
+
+test("removing the logo sends it as empty", async () => {
+  const sent = openShop("/dashboard/store", {
+    store: { ...STORE, logo: "/media/store/logo.webp" },
+  });
+
+  fireEvent.click(await screen.findByLabelText("Remove the current logo"));
+  save();
+
+  await waitFor(() => {
+    expect(sent).toHaveLength(1);
+  });
+  expect(sent[0]?.body).toContain('"logo":null');
+});
+
+test("a refused change shows the backend's reason", async () => {
+  openShop("/dashboard/store", {
+    refusal: {
+      status: 400,
+      body: { name: ["Ensure this field has no more than 100 characters."] },
+    },
+  });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "The change was not saved. Ensure this field has no more than 100 characters.",
+  );
+});
+
+test("an ended sign-in is named as the reason", async () => {
+  openShop("/dashboard/store", { refusal: { status: 403, body: { detail: "Not signed in." } } });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+  expect(await screen.findByText(/Your sign-in has ended/)).toBeVisible();
+});
+
+test("the dashboard's front page offers the menu", async () => {
+  openShop("/dashboard");
+
+  expect(await screen.findByRole("navigation")).toHaveTextContent("Store settings");
+});
+
+test("what staff type is what is sent", async () => {
+  const sent = openShop("/dashboard/store", { store: { ...STORE, opening_hours: null } });
+
+  fireEvent.change(await screen.findByLabelText("Store name"), {
+    target: { value: "Second Generated Market" },
+  });
+  fireEvent.change(screen.getByLabelText("Address"), { target: { value: "2 Generated Road" } });
+  fireEvent.change(screen.getByLabelText("Header colour"), { target: { value: "white" } });
+  save();
+
+  await waitFor(() => {
+    expect(sent).toHaveLength(1);
+  });
+  expect(sent[0]?.body).toBe(
+    JSON.stringify({
+      name: "Second Generated Market",
+      address: "2 Generated Road",
+      look: { header: "white" },
+      opening_hours: null,
+    }),
+  );
+});
+
+test("someone who is not staff is sent to sign in and sees no menu", async () => {
+  const replace = vi.fn();
+  vi.stubGlobal("location", {
+    replace,
+    get href() {
+      return "http://localhost/dashboard";
+    },
+  });
+  openShop("/dashboard", { session: { is_staff: false, csrf_token: "generated-token" } });
+
+  await waitFor(() => {
+    expect(replace).toHaveBeenCalledWith("/api/v1/sign-in/");
+  });
+  expect(screen.queryByText("Store settings")).not.toBeInTheDocument();
+});

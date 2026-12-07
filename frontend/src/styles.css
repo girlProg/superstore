@@ -1,0 +1,563 @@
+:root {
+  --ink: #141414;
+  --ink-soft: #5e5e5e;
+  --line: #e8e8e8;
+  --tile: #f6f6f6;
+  --fill: #f1f1f1;
+  color-scheme: light;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  color: var(--ink);
+  background: #fff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  max-width: 40rem;
+  min-height: 100vh;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+main {
+  padding-bottom: 32px;
+}
+
+h1 {
+  padding: 20px 16px 2px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.notice {
+  padding: 16px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.count {
+  padding: 0 16px 14px;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+/* The store settings choose one of these three header colours. */
+.band-red {
+  background: #d6423c;
+  color: #fff;
+}
+
+.band-green {
+  background: #2a7f43;
+  color: #fff;
+}
+
+.band-white {
+  background: #fff;
+  color: var(--ink);
+}
+
+.band-home {
+  padding: 18px 16px 32px;
+}
+
+.band-dashboard {
+  padding: 18px 16px;
+}
+
+.band-slim {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
+}
+
+.store {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.band-home .store {
+  margin-bottom: 16px;
+}
+
+.store-words {
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.store-name {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.logo {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 8%);
+  object-fit: contain;
+}
+
+.search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.band-white .search,
+.band-white .round {
+  background: var(--fill);
+}
+
+.search svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+
+.search:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.round {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 22%);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+/* The white sheet that rises over the header, as on the reference pictures. */
+.sheet {
+  position: relative;
+  margin-top: -16px;
+  border-radius: 20px 20px 0 0;
+  background: #fff;
+}
+
+.band-white + .sheet {
+  border-top: 1px solid var(--line);
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 16px 16px 4px;
+  scrollbar-width: none;
+}
+
+.chips a {
+  flex: none;
+  max-width: 14rem;
+  padding: 10px 16px;
+  border-radius: 22px;
+  background: var(--fill);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.chips a[aria-current="page"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 16px 12px;
+}
+
+.row-head h2 {
+  min-width: 0;
+  font-size: 1.3125rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--fill);
+  font-size: 1.125rem;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 0 16px;
+  scrollbar-width: none;
+}
+
+.row li {
+  flex: none;
+  width: 128px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 20px 12px;
+  padding: 0 16px;
+}
+
+.grid li {
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--tile);
+  aspect-ratio: 1;
+}
+
+.tile img {
+  /* A pack photographed on white sits on the tile's grey. */
+  mix-blend-mode: multiply;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.tile-name {
+  display: -webkit-box;
+  overflow: hidden;
+  padding: 0 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink-soft);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.price {
+  /* Holds the unseen point: loose, it escapes a scrolling row and widens the page. */
+  position: relative;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.price sup {
+  margin-left: 1px;
+  font-size: 0.6em;
+  vertical-align: 0.55em;
+  line-height: 0;
+}
+
+.currency {
+  margin-right: 1px;
+  font-size: 0.75em;
+}
+
+.card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: #333;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.card-size {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.out-mark {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--fill);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.card-out img,
+.card-out .tile-name,
+.product-out .product-photo > * {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.behind {
+  height: 40px;
+}
+
+.product-sheet {
+  overflow: hidden;
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 18%);
+  cursor: pointer;
+}
+
+.product-sheet > .notice {
+  padding-top: 72px;
+}
+
+.product {
+  display: flex;
+  flex-direction: column;
+}
+
+.product-photo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 24px;
+  aspect-ratio: 1;
+}
+
+.product-photo img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.product-photo .tile-name {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  background: var(--tile);
+  font-size: 1.375rem;
+}
+
+.product h1 {
+  padding-top: 8px;
+  line-height: 1.25;
+}
+
+.product-price {
+  padding: 4px 16px 0;
+}
+
+.product-price .price {
+  font-size: 1.75rem;
+}
+
+.product-size {
+  padding: 4px 16px 0;
+  color: var(--ink-soft);
+}
+
+.product .out-mark {
+  margin: 12px 16px 0;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 16px;
+}
+
+.settings h1 {
+  padding-inline: 0;
+}
+
+.settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.settings input:not([type="checkbox"]),
+.settings select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid #cfcfcf;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.settings label.check {
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+}
+
+.hours {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hours legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.hours-row {
+  display: grid;
+  grid-template-columns: 5.75rem 1fr 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.hours-head {
+  color: var(--ink-soft);
+}
+
+.told {
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.main-button {
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.main-button:disabled {
+  opacity: 0.5;
+}
+
+/* Search results have no visible heading to hold the count off the header. */
+.unseen + .count {
+  padding-top: 18px;
+}
