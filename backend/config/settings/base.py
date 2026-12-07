@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "drf_spectacular_sidecar",
     "apps.accounts",
     "apps.catalog",
+    "apps.store",
 ]
 
 MIDDLEWARE = [

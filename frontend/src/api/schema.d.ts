@@ -3,10 +3,162 @@
  * Do not make direct changes to the file.
  */
 
-export type paths = Record<string, never>;
+export interface paths {
+  "/api/v1/categories/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["categories_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["products_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/{id}/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["products_retrieve"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/session/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["session_retrieve"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/store/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["store_retrieve"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations["store_partial_update"];
+    trace?: never;
+  };
+}
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: never;
+  schemas: {
+    Category: {
+      /** Format: uuid */
+      readonly id: string;
+      name: string;
+    };
+    Day: {
+      /** Format: time */
+      opens: string;
+      /** Format: time */
+      closes: string;
+    };
+    /**
+     * @description * `red` - Red
+     *     * `green` - Green
+     *     * `white` - White
+     * @enum {string}
+     */
+    HeaderEnum: "red" | "green" | "white";
+    Look: {
+      header: components["schemas"]["HeaderEnum"];
+    };
+    PatchedStore: {
+      name?: string;
+      address?: string;
+      /** Format: uri */
+      logo?: string | null;
+      look?: components["schemas"]["Look"];
+      opening_hours?: components["schemas"]["Week"] | null;
+    };
+    /**
+     * @description A product as anyone may see it: whether it is out of stock, never how many there are.
+     *
+     *     The view gives `photo_edge`, the size of photo its screen needs.
+     */
+    Product: {
+      /** Format: uuid */
+      readonly id: string;
+      name: string;
+      size?: string;
+      /**
+       * Price (₦)
+       * Format: decimal
+       */
+      price: string;
+      readonly photo: string | null;
+      /** Format: uuid */
+      readonly category: string;
+      readonly out_of_stock: boolean;
+    };
+    Session: {
+      is_staff: boolean;
+      csrf_token: string;
+    };
+    Store: {
+      name?: string;
+      address?: string;
+      /** Format: uri */
+      logo?: string | null;
+      look?: components["schemas"]["Look"];
+      opening_hours?: components["schemas"]["Week"] | null;
+    };
+    Week: {
+      monday: components["schemas"]["Day"];
+      tuesday: components["schemas"]["Day"];
+      wednesday: components["schemas"]["Day"];
+      thursday: components["schemas"]["Day"];
+      friday: components["schemas"]["Day"];
+      saturday: components["schemas"]["Day"];
+      sunday: components["schemas"]["Day"];
+    };
+  };
   responses: never;
   parameters: never;
   requestBodies: never;
@@ -14,4 +166,130 @@ export interface components {
   pathItems: never;
 }
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+  categories_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Category"][];
+        };
+      };
+    };
+  };
+  products_list: {
+    parameters: {
+      query?: {
+        category?: string;
+        search?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Product"][];
+        };
+      };
+    };
+  };
+  products_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Product"];
+        };
+      };
+    };
+  };
+  session_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+    };
+  };
+  store_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Store"];
+        };
+      };
+    };
+  };
+  store_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["PatchedStore"];
+        "application/x-www-form-urlencoded": components["schemas"]["PatchedStore"];
+        "multipart/form-data": components["schemas"]["PatchedStore"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Store"];
+        };
+      };
+    };
+  };
+}
