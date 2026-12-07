@@ -33,3 +33,15 @@ export function ProductGrid({ products }: { products: Product[] }) {
     </ul>
   );
 }
+
+export function ProductRow({ products }: { products: Product[] }) {
+  return (
+    <ul className="row">
+      {products.map((product) => (
+        <li key={product.id}>
+          <ProductCard product={product} />
+        </li>
+      ))}
+    </ul>
+  );
+}

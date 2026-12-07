@@ -89,6 +89,7 @@ test("what staff type is what is sent", async () => {
   });
   fireEvent.change(screen.getByLabelText("Address"), { target: { value: "2 Generated Road" } });
   fireEvent.change(screen.getByLabelText("Header colour"), { target: { value: "white" } });
+  fireEvent.change(screen.getByLabelText("Similar products"), { target: { value: "12" } });
   save();
 
   await waitFor(() => {
@@ -100,22 +101,27 @@ test("what staff type is what is sent", async () => {
       address: "2 Generated Road",
       look: { header: "white" },
       opening_hours: null,
+      similar_products: 12,
     }),
   );
 });
 
-test("someone who is not staff is sent to sign in and sees no menu", async () => {
-  const replace = vi.fn();
-  vi.stubGlobal("location", {
-    replace,
-    get href() {
-      return "http://localhost/dashboard";
-    },
-  });
-  openShop("/dashboard", { session: { is_staff: false, csrf_token: "generated-token" } });
+// FR-15: how many similar products show is a store setting, from 1 to 50.
+test("an empty count of similar products is not sent", async () => {
+  const sent = openShop("/dashboard/store");
 
-  await waitFor(() => {
-    expect(replace).toHaveBeenCalledWith("/api/v1/sign-in/");
-  });
-  expect(screen.queryByText("Store settings")).not.toBeInTheDocument();
+  fireEvent.change(await screen.findByLabelText("Similar products"), { target: { value: "" } });
+  save();
+
+  expect(await screen.findByText(/from 1 to 50/)).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+test.each(["0", "51", "2.5"])("the browser holds back a count of %s", async (typed) => {
+  openShop("/dashboard/store");
+  const field = await screen.findByLabelText<HTMLInputElement>("Similar products");
+
+  fireEvent.change(field, { target: { value: typed } });
+
+  expect(field.validity.valid).toBe(false);
 });

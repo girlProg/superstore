@@ -1,7 +1,10 @@
 import uuid
 from typing import ClassVar
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+
+SIMILAR_PRODUCTS_MOST = 50
 
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
@@ -24,6 +27,11 @@ class StoreSettings(models.Model):
     )
     # {day: {"opens": "HH:MM", "closes": "HH:MM"}} for all of DAYS; null until staff set it.
     opening_hours = models.JSONField(null=True, blank=True)
+    similar_products = models.PositiveSmallIntegerField(
+        default=8,
+        validators=[MinValueValidator(1), MaxValueValidator(SIMILAR_PRODUCTS_MOST)],
+        help_text="How many products from the same category the product page shows.",
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

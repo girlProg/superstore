@@ -3,7 +3,7 @@ import { useRead } from "../api/useRead";
 import { Band, StoreMark } from "../components/Band";
 import { Link } from "../components/Link";
 import { Notice } from "../components/Notice";
-import { ProductCard } from "../components/ProductCard";
+import { ProductRow } from "../components/ProductCard";
 import { SearchBox } from "../components/SearchBox";
 import { todaysHours } from "../format";
 
@@ -37,13 +37,7 @@ function CategoryRow({ category, products }: { category: Category; products: Pro
           <span aria-hidden="true">→</span>
         </Link>
       </div>
-      <ul className="row">
-        {products.map((product) => (
-          <li key={product.id}>
-            <ProductCard product={product} />
-          </li>
-        ))}
-      </ul>
+      <ProductRow products={products} />
     </section>
   );
 }
