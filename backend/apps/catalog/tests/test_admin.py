@@ -156,4 +156,4 @@ def test_staff_filter_the_list_by_stock_level(
     ProductFactory.create(name="Cheese puffs", stock_level=3)
     ProductFactory.create(name="Table salt", stock_level=0)
 
-    assert listed(staff_client, on_shelf=choice) == names
+    assert listed(staff_client, stock_level=choice) == names

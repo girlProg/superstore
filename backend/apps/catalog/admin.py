@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from django.http import HttpRequest
 
 
-class OnTheShelfFilter(admin.SimpleListFilter):
+class StockLevelFilter(admin.SimpleListFilter):
     """Narrow by stock level: none left, or some.
 
     The stock level is a count, so Django's own filter would offer one choice
@@ -17,7 +17,7 @@ class OnTheShelfFilter(admin.SimpleListFilter):
     """
 
     title = "stock level"
-    parameter_name = "on_shelf"
+    parameter_name = "stock_level"
 
     def lookups(self, *_args: object) -> list[tuple[str, str]]:
         return [("none", "None (0)"), ("some", "1 or more")]
@@ -41,7 +41,7 @@ class CategoryAdmin(admin.ModelAdmin[Category]):
 class ProductAdmin(admin.ModelAdmin[Product]):
     list_display = ("name", "size", "category", "price", "stock_level")
     list_editable = ("price", "stock_level")
-    list_filter: ClassVar = ["category", OnTheShelfFilter]
+    list_filter: ClassVar = ["category", StockLevelFilter]
     list_select_related = ("category",)
     search_fields = ("name",)
     autocomplete_fields = ("category",)
