@@ -24,7 +24,7 @@ questions:
       Reference pictures for our own staff dashboard. None exist yet. The owner gives them
       (kept outside the repository, as the four store pictures are), and no dashboard screen
       is built before then.
-    answered: false
+    answered: true
 
 tickets:
   - id: ENG-01
@@ -222,7 +222,7 @@ tickets:
       - "This is our own dashboard, not Django's admin. FR-01's product list in the admin stays as it is; this dashboard does not replace it."
       - "It is drawn in the shop's look: the colours and the store's name come from the store settings in FR-10."
       - "This ticket adds the frame and the menu only. Each later ticket adds its own section."
-      - "Blocked by Q2: no dashboard screen is built until the owner gives reference pictures for it."
+      - "Q2 is answered: the dashboard is built off the mobile shop look in reference pictures 01 to 04."
       - "Until FR-03 adds customer accounts, staff sign in with the same sign in the admin uses."
       - "Reads and saves go through the backend API. Only staff may change anything."
 
@@ -245,7 +245,7 @@ tickets:
       - "Opening hours: one open time and one close time for each day of the week."
       - "The store's real name, address and hours are entered by staff only. They are never written into the code, the tests or this file."
       - "Anyone may read the settings the shop shows; only staff may change them."
-      - "The dashboard section for these settings is built with FR-09, once the owner gives the dashboard pictures (Q2). The settings and the read path are built first without it."
+      - "The dashboard section for these settings is built with FR-09, and drawn in the mobile shop look (Q2 is answered). The settings and the read path are built first without it."
       - "Banners, deals and delivery fees add their own settings with their own tickets."
       - "Development keeps pictures in the local media folder, as FR-01 does. Where pictures live on a live server is for SUPE-12 to settle."
 
