@@ -16,9 +16,6 @@ see or a screen reader can name:
   for each day, and a "Save" button.
 
 Store settings are seeded through /api/v1/store/, as test_fr10_store_settings.py describes.
-
-Each test is skipped until the backend holds what it needs. The switch never looks
-at a screen, so a missing or broken screen fails.
 """
 
 import re
@@ -27,10 +24,9 @@ from io import BytesIO
 from typing import TYPE_CHECKING
 
 import pytest
-from django.apps import apps
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
-from django.urls import Resolver404, resolve, reverse
+from django.urls import reverse
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
 from rest_framework.test import APIClient
@@ -54,25 +50,6 @@ HEADER_COLOURS = {
     "green": "rgb(42, 127, 67)",
     "white": "rgb(255, 255, 255)",
 }
-
-
-def is_routed(address: str) -> bool:
-    try:
-        resolve(address)
-    except Resolver404:
-        return False
-    return True
-
-
-HAS_STORE = apps.is_installed("apps.store") or is_routed(STORE)
-HAS_SHELF = is_routed("/api/v1/categories/") or is_routed("/api/v1/products/")
-
-shop = pytest.mark.skipif(not HAS_SHELF, reason="FR-02, browse and search, is not built yet")
-# FR-10's values show on FR-02's home screen, and the dashboard is drawn in the shop's
-# look, so both need the whole of step 1.
-step_one = pytest.mark.skipif(
-    not (HAS_STORE and HAS_SHELF), reason="Step 1 of the shop window is not built yet"
-)
 
 
 @pytest.fixture(autouse=True)
@@ -136,7 +113,6 @@ def loaded_width(image: Locator) -> int:
     return image.evaluate("element => element.naturalWidth")
 
 
-@shop
 def test_a_visitor_browses_a_category_and_opens_a_product(page: Page) -> None:
     add("Snacks", "Cheese puffs", price=Decimal("700.50"))
     add("Dairy and eggs", "Evaporated milk", size="160 g")
@@ -157,7 +133,6 @@ def test_a_visitor_browses_a_category_and_opens_a_product(page: Page) -> None:
     assert_fits_the_phone(page)
 
 
-@shop
 def test_a_visitor_finds_a_product_by_typing_part_of_its_name(page: Page) -> None:
     add("Snacks", "Cheese puffs")
     add("Snacks", "Chin chin")
@@ -173,7 +148,6 @@ def test_a_visitor_finds_a_product_by_typing_part_of_its_name(page: Page) -> Non
     expect(page.get_by_role("heading", name="Cheese puffs")).to_be_visible()
 
 
-@shop
 def test_a_price_without_kobo_shows_none(page: Page) -> None:
     add("Snacks", "Cheese puffs", price=Decimal("700.00"))
 
@@ -183,7 +157,6 @@ def test_a_price_without_kobo_shows_none(page: Page) -> None:
     expect(card(page, "Cheese puffs")).not_to_contain_text("700.")
 
 
-@shop
 def test_an_out_of_stock_product_is_marked_last_and_shows_no_count(page: Page) -> None:
     # The finished product sorts first by name, so only its stock level can move it.
     add("Snacks", "Almonds", stock_level=0)
@@ -211,7 +184,6 @@ def test_an_out_of_stock_product_is_marked_last_and_shows_no_count(page: Page) -
     expect(page.locator("body")).not_to_contain_text(re.compile("8,?317"))
 
 
-@shop
 def test_a_photo_shows_as_a_small_copy_and_a_product_without_one_shows_a_named_tile(
     page: Page,
 ) -> None:
@@ -231,7 +203,6 @@ def test_a_photo_shows_as_a_small_copy_and_a_product_without_one_shows_a_named_t
     assert 0 < loaded_width(page.get_by_role("img", name=re.compile("Cheese puffs"))) <= 1080
 
 
-@shop
 def test_the_shop_screens_only_read_and_download_no_font(page: Page) -> None:
     add("Snacks", "Cheese puffs")
     writes: list[str] = []
@@ -260,7 +231,6 @@ def test_the_shop_screens_only_read_and_download_no_font(page: Page) -> None:
     assert fonts == []
 
 
-@step_one
 @pytest.mark.parametrize("colour", ["red", "green", "white"])
 def test_the_home_screen_wears_the_name_and_header_colour_from_the_settings(
     page: Page, colour: str
@@ -275,7 +245,6 @@ def test_the_home_screen_wears_the_name_and_header_colour_from_the_settings(
     assert_fits_the_phone(page)
 
 
-@step_one
 def test_changed_settings_replace_the_old_name_and_hours_on_the_home_screen(page: Page) -> None:
     body = page.locator("body")
     set_store(name="Generated Market", opening_hours=week("07:00", "22:00"))
@@ -291,7 +260,6 @@ def test_changed_settings_replace_the_old_name_and_hours_on_the_home_screen(page
     expect(body).not_to_contain_text(re.compile(r"\b22:00|\b10(:00)?\s*[pP]"))
 
 
-@step_one
 def test_a_logo_from_the_settings_shows_in_the_header(page: Page) -> None:
     set_store(name="Generated Market")
     set_store(logo=picture(600, 600, "logo.png"))
@@ -302,7 +270,6 @@ def test_a_logo_from_the_settings_shows_in_the_header(page: Page) -> None:
     assert loaded_width(logo) > 0
 
 
-@step_one
 @pytest.mark.parametrize("signed_in", [False, True], ids=["visitor", "customer"])
 def test_someone_who_is_not_staff_is_sent_to_sign_in(
     page: Page, base_url: str, *, signed_in: bool
@@ -323,7 +290,6 @@ def test_someone_who_is_not_staff_is_sent_to_sign_in(
     expect(page.get_by_text("Store settings")).to_have_count(0)
 
 
-@step_one
 def test_staff_change_the_store_in_the_dashboard_and_the_shop_shows_it(page: Page) -> None:
     staff_user()
 
