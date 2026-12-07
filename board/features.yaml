@@ -12,7 +12,19 @@
 
 version: 1
 
-questions: {}
+questions:
+  Q1:
+    text: >-
+      Where do product photos live, and how are they served, on a live server? This is open
+      as SUPE-12, whose goal says it must be settled before FR-02 is planned or anything is
+      deployed. It blocks the tickets that show product photos to customers.
+    answered: false
+  Q2:
+    text: >-
+      Reference pictures for our own staff dashboard. None exist yet. The owner gives them
+      (kept outside the repository, as the four store pictures are), and no dashboard screen
+      is built before then.
+    answered: true
 
 tickets:
   - id: ENG-01
@@ -47,6 +59,23 @@ tickets:
     test: >-
       The checks pass and the build produces a bundle.
 
+  - id: ENG-04
+    title: Browser tests in the checks
+    module: tooling
+    risk: medium
+    status: ready
+    requirement: >-
+      A real browser taps through each shop screen at phone width, the way a customer does,
+      and runs in make check and in the pipeline. The owner sets it up, out of the reach of
+      the roles that build the screens.
+    test: >-
+      make check starts the browser, taps through each shop screen and passes; a deliberately
+      broken screen makes it fail.
+    notes:
+      - "This changes files only the owner may change: the Makefile, the checks workflow and the tools. No pipeline role may make this change."
+      - "It is needed before the shop screens are judged, so FR-02 is the first ticket it covers."
+      - "It runs with the other checks on every pull request, not after a merge."
+
   - id: FR-01
     title: The shelf
     module: catalog
@@ -73,16 +102,37 @@ tickets:
       - "No API and no frontend change in this ticket. Browse, search, spreadsheet import, tills and barcodes, price history, other staff roles, retiring products and where photos live on a live server are out of scope."
       - "Acceptance example: a superuser adds Cheese puffs, size Big, price 700, a photo, category Snacks, with a stock count. Then the price is changed to 750 and the stock level is changed to a new count (for example 0, meaning none left, because stock is a count). The product page and the list show the new values."
       - "A user who is not a superuser is sent to sign in."
+      - "Later tickets change two of these notes and leave this ticket as built: FR-17 lets a product have several photos, and FR-18 puts groups inside a category, which reverses the flat list above."
 
   - id: FR-02
     title: Browse and search
     module: catalog
     risk: low
-    status: draft
+    status: ready
+    questions:
+      - Q1
     requirement: >-
-      Customers browse the shelf by category on their phone and search it by name.
+      Customers browse the shelf by category on their phone and search it by name, without
+      signing in. The four shop screens are Home, Category, Search and Product page.
     test: >-
-      A customer finds a product by browsing its category and by searching its name.
+      Without signing in, a customer on a 360 px wide screen finds a product by browsing its
+      category and by searching part of its name. An out-of-stock product is marked and placed
+      last in its row, and a product with no photo shows its name on a plain tile. The four
+      screens match reference pictures 01 to 04 for the parts this ticket covers.
+    notes:
+      - "Step 1 of the shop window. It needs FR-10 (store settings) first, for the store's name, logo and header colour. FR-01 is done."
+      - "Reference pictures 01 to 04 set the look. Only the parts step 1 covers are built here: the header, the search box, the category rows and the product page. Banners, deal badges, the deals row, the delivery strip, the Buy again row, groups inside a category, round category pictures, similar items and the add to basket button each come with their own ticket. Categories show their names only here."
+      - "Customers browse without signing in. Anyone may read the shelf and the store settings the shop shows."
+      - "Categories are one flat list, as FR-01 says, until FR-18 is built."
+      - "Out-of-stock products are marked, placed last in their row and never show the stock count."
+      - "A product with no photo shows its name on a plain tile."
+      - "Prices show kobo only when a price has kobo: 700 shows as 700, and 700.50 shows as 700.50."
+      - "Search matches part of a name, ignoring capitals. Its results use the product cards from reference picture 02, since no picture shows a search page."
+      - "Photos are sent as small copies, not the full file, so pages load quickly on a phone."
+      - "The app uses the phone's system fonts, not a font download."
+      - "The product page shows the photo, name, size, price and the out-of-stock mark. It has no add to basket button yet; FR-04 adds it."
+      - "These screens are read only. Nothing on them writes to the system."
+      - "The store's name, logo and header colour come from the store settings, never from the code."
 
   - id: FR-03
     title: Customer accounts
@@ -153,3 +203,190 @@ tickets:
     test: >-
       An order moves through its statuses in order, and each order has a short number that
       is unique.
+
+  - id: FR-09
+    title: Staff dashboard
+    module: dashboard
+    risk: medium
+    status: ready
+    questions:
+      - Q2
+    requirement: >-
+      Staff sign in to our own dashboard, drawn in the shop's look, to change the store. It
+      has a menu, and each ticket that adds settings or work for staff adds its own section.
+    test: >-
+      A staff member signs in, opens the dashboard and sees its menu. A customer who is not
+      staff is sent to sign in and cannot open the dashboard.
+    notes:
+      - "Staff means active superusers until a staff-roles ticket exists, as FR-01 says."
+      - "This is our own dashboard, not Django's admin. FR-01's product list in the admin stays as it is; this dashboard does not replace it."
+      - "It is drawn in the shop's look: the colours and the store's name come from the store settings in FR-10."
+      - "This ticket adds the frame and the menu only. Each later ticket adds its own section."
+      - "Q2 is answered: the dashboard is built off the mobile shop look in reference pictures 01 to 04."
+      - "Until FR-03 adds customer accounts, staff sign in with the same sign in the admin uses."
+      - "Reads and saves go through the backend API. Only staff may change anything."
+
+  - id: FR-10
+    title: Store settings
+    module: store
+    risk: medium
+    status: ready
+    requirement: >-
+      Staff set everything about the store in the dashboard: its name, logo, header colour,
+      address and opening hours. The shop reads these settings, so nothing about the store is
+      written in the code.
+    test: >-
+      Staff change the store name, the header colour and the opening hours. Read back, the new
+      values show on the shop's home screen, and a customer who is not signed in can read them.
+    notes:
+      - "One set of store settings exists. Staff change it; it is never deleted."
+      - "Header colour is one of three choices: red, which is the default, green, or white. Green is #2A7F43. The choice is stored under the look setting as header, with the values red, green or white."
+      - "The logo is a picture, saved as a small copy. It may be empty; then the store's name shows in text."
+      - "Opening hours: one open time and one close time for each day of the week."
+      - "The store's real name, address and hours are entered by staff only. They are never written into the code, the tests or this file."
+      - "Anyone may read the settings the shop shows; only staff may change them."
+      - "The dashboard section for these settings is built with FR-09, and drawn in the mobile shop look (Q2 is answered). The settings and the read path are built first without it."
+      - "Banners, deals and delivery fees add their own settings with their own tickets."
+      - "Development keeps pictures in the local media folder, as FR-01 does. Where pictures live on a live server is for SUPE-12 to settle."
+
+  - id: FR-11
+    title: Promo banners on the home screen
+    module: store
+    risk: low
+    status: draft
+    questions:
+      - Q1
+    requirement: >-
+      Staff set promo banners for the home screen, each with a picture, words, and a start and
+      an end date. Customers see only the banners whose dates are current.
+    test: >-
+      A banner with dates that are past or still to come is hidden. A banner with today's date
+      shows on the home screen with its picture and words.
+    notes:
+      - "Needs FR-02 and FR-09 first. Banners are set in the dashboard, in their own section, and add their fields to the store settings."
+      - "Reference: the row of promo cards at the top of reference picture 01."
+      - "Dates are in the store's local time. Banners show in the order staff set them."
+      - "Its picture follows the live photo decision in Q1."
+
+  - id: FR-12
+    title: Price cuts with the old price struck through
+    module: catalog
+    risk: medium
+    status: draft
+    requirement: >-
+      Staff set a cut price for a product, with a start and an end date. The shop shows the cut
+      price, the old price struck through, and a percentage off badge.
+    test: >-
+      A product with a cut inside its dates shows the cut price, its old price struck through,
+      and the right percentage off. Outside its dates it shows the normal price only.
+    notes:
+      - "Needs FR-02 first. Reference: the struck-through prices and the red percentage badges in reference pictures 02 and 03."
+      - "The old price is FR-01's price, unchanged. The cut is a separate price that staff set; it is always more than zero and less than the old price."
+      - "The percentage off is worked out by the system from the two prices and rounded to a whole number."
+      - "Kobo follows the rule in FR-02: shown only when there is kobo."
+      - "A cut changes the shelf price only. Prices already on an order are handled by FR-07."
+
+  - id: FR-13
+    title: Round category pictures in staff order
+    module: catalog
+    risk: low
+    status: draft
+    questions:
+      - Q1
+    requirement: >-
+      Each category has one round picture, and staff set the order the categories show in.
+    test: >-
+      A category with a picture shows it round on the home screen, and the categories show in
+      the order staff set.
+    notes:
+      - "Needs FR-02 and FR-09 first. Reference: the round category pictures in reference picture 01."
+      - "One picture per category. A category with no picture shows its name only, as in FR-02."
+      - "Categories stay one flat list until FR-18 is built."
+      - "Its pictures follow the live photo decision in Q1."
+
+  - id: FR-14
+    title: Delivery fee and earliest time on the home screen
+    module: store
+    risk: medium
+    status: draft
+    requirement: >-
+      The home screen shows the delivery fee and the earliest delivery time. Staff set the fee
+      and the delivery times in the dashboard.
+    test: >-
+      A customer sees the fee and the earliest time that staff set, and they match the fee and
+      time the checkout uses.
+    notes:
+      - "Arrives with checkout: needs FR-05 first."
+      - "Reference: the strip at the top of reference picture 01 shows a fee and an earliest time. Only those two are built here; the in-store price line is not."
+      - "The fee and the delivery times are store settings, added with this ticket in their own dashboard section."
+
+  - id: FR-15
+    title: Similar items on the product page
+    module: catalog
+    risk: low
+    status: draft
+    requirement: >-
+      The product page shows a row of other products from the same category. Staff do no work
+      for it.
+    test: >-
+      A product page shows products from its own category, never the product itself, and puts
+      out-of-stock products last.
+    notes:
+      - "Needs FR-02 first. Reference: the similar items row at the foot of reference picture 04."
+      - "The system finds the products from the same category, so staff do no work for it."
+      - "The product itself is left out. Out-of-stock products come last, as they do on the shelf."
+      - "How many products show is a store setting, which this ticket adds."
+
+  - id: FR-16
+    title: Buy again row
+    module: orders
+    risk: medium
+    status: draft
+    requirement: >-
+      A signed-in customer sees a Buy again row of products from their past orders, so they can
+      add them to the basket again.
+    test: >-
+      A signed-in customer with past orders sees their products in the row. A customer with no
+      past orders, or one who is not signed in, sees no row.
+    notes:
+      - "Needs FR-03 (customer accounts) and FR-08 (orders) first. Until then there is no row."
+      - "Reference: the Buy again row in reference picture 01."
+      - "Only the signed-in customer's own past orders show, never another customer's."
+      - "The row needs no staff work."
+
+  - id: FR-17
+    title: Several photos per product
+    module: catalog
+    risk: medium
+    status: draft
+    questions:
+      - Q1
+    requirement: >-
+      Staff take and upload more than one photo for a product. The first photo is the main one,
+      and the product page shows them all.
+    test: >-
+      Staff add a second photo to a product. The product page shows both, with the first one as
+      the main photo.
+    notes:
+      - "Reverses FR-01's note that a product has one photo. FR-01 stays as built; this ticket changes what the admin and the product page accept."
+      - "Reference: the row of dots under the photo in reference picture 04 shows how many photos there are, and the customer swipes between them."
+      - "Its photos follow the live photo decision in Q1."
+      - "The glossary's Product entry says one photo. The owner updates it when this is built; this ticket does not change the glossary."
+
+  - id: FR-18
+    title: Groups inside a category
+    module: catalog
+    risk: medium
+    status: draft
+    requirement: >-
+      A category may hold groups, such as Eggs and Cheese inside Dairy and eggs, so the shop
+      shows each group in its own row.
+    test: >-
+      A category with two groups shows each group's products in its own row. A product that is
+      in a category but in no group still shows in that category.
+    notes:
+      - "Reverses FR-01's note that categories are one flat list. A product still has exactly one category, and a group sits inside one category; a product may also belong to one group inside it."
+      - "The glossary's Category entry also says one flat list. The owner updates it when this is built; this ticket does not change the glossary."
+      - "Reference: the Eggs and Cheese cards inside Dairy and eggs in reference picture 03."
+      - "A group that a product uses cannot be deleted, the same rule FR-01 sets for categories."
+      - "Needs FR-02 first. Groups are set in the dashboard, in their own section."
