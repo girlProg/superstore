@@ -33,9 +33,9 @@ def logo_file(content: bytes) -> SimpleUploadedFile:
     return SimpleUploadedFile("logo.png", content, content_type="image/png")
 
 
-def png() -> bytes:
+def picture(file_format: str) -> bytes:
     content = BytesIO()
-    Image.new("RGB", (600, 200), "green").save(content, format="PNG")
+    Image.new("RGB", (600, 200), "green").save(content, format=file_format)
     return content.getvalue()
 
 
@@ -57,7 +57,7 @@ def test_a_week_with_gaps_is_refused(staff: APIClient, week: dict[str, object]) 
 
 # FR-10: "The logo is a picture ... It may be empty; then the store's name shows in text."
 def test_staff_can_take_the_logo_away(staff: APIClient) -> None:
-    staff.patch(STORE, {"logo": logo_file(png())}, format="multipart")
+    staff.patch(STORE, {"logo": logo_file(picture("PNG"))}, format="multipart")
     assert staff.get(STORE).json()["logo"].startswith("/media/store/")
 
     response = staff.patch(STORE, {"logo": None}, format="json")
@@ -67,8 +67,12 @@ def test_staff_can_take_the_logo_away(staff: APIClient) -> None:
 
 
 # FR-10: the logo is a picture; a damaged file must not replace it.
+# This one is cut inside its pixel data, so its header still reads as a picture.
 def test_a_cut_off_picture_is_refused_as_a_logo(staff: APIClient) -> None:
-    response = staff.patch(STORE, {"logo": logo_file(png()[:60])}, format="multipart")
+    whole = picture("JPEG")
+    cut = SimpleUploadedFile("logo.jpg", whole[: len(whole) // 2], content_type="image/jpeg")
+
+    response = staff.patch(STORE, {"logo": cut}, format="multipart")
 
     assert response.status_code == 400
     assert staff.get(STORE).json()["logo"] is None

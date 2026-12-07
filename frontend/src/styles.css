@@ -91,7 +91,6 @@ h1 {
   color: var(--ink-soft);
 }
 
-/* The store settings choose one of these three header colours. */
 .band-red {
   background: #d6423c;
   color: #fff;
@@ -212,7 +211,6 @@ h1 {
   cursor: pointer;
 }
 
-/* The white sheet that rises over the header, as on the reference pictures. */
 .sheet {
   position: relative;
   margin-top: -16px;

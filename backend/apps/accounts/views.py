@@ -1,5 +1,3 @@
-"""What the dashboard needs to know about who is using it."""
-
 from typing import TYPE_CHECKING
 
 from django.contrib.auth.views import redirect_to_login

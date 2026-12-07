@@ -59,14 +59,23 @@ test("closing a product page opened from its own address goes home", async () =>
   expect(window.location.pathname).toBe("/");
 });
 
-test("a category that is not there says so", async () => {
-  openShop("/category/0199b000-0000-7000-8000-00000000ffff");
+test.each(["0199b000-0000-7000-8000-00000000ffff", "snacks"])(
+  "a category address that leads nowhere says it is not on the shelf: %s",
+  async (id) => {
+    openShop(`/category/${id}`);
 
-  expect(await screen.findByText("This category is not on the shelf.")).toBeVisible();
+    expect(await screen.findByText("This category is not on the shelf.")).toBeVisible();
+  },
+);
+
+test("a product that is not there says so", async () => {
+  openShop("/product/0199b000-0000-7000-8000-00000000ffff");
+
+  expect(await screen.findByText("This product is not on the shelf.")).toBeVisible();
 });
 
-test("a product that cannot be read says so", async () => {
-  openShop("/product/0199b000-0000-7000-8000-00000000ffff");
+test("a product that cannot be reached blames the connection", async () => {
+  openShop(`/product/${PUFFS.id}`, { unreachable: `/api/v1/products/${PUFFS.id}/` });
 
   expect(await screen.findByText(/This could not be loaded/)).toBeVisible();
 });

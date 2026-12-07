@@ -11,8 +11,6 @@ if TYPE_CHECKING:
 
 
 class StoreView(generics.RetrieveUpdateAPIView[StoreSettings]):
-    """The store settings: anyone reads them, staff change them."""
-
     serializer_class = StoreSerializer
     filter_backends = ()
     # No PUT: a change names only what it changes. No DELETE or POST: there is one row.

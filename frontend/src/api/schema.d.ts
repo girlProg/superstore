@@ -75,14 +75,12 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description The store settings: anyone reads them, staff change them. */
     get: operations["store_retrieve"];
     put?: never;
     post?: never;
     delete?: never;
     options?: never;
     head?: never;
-    /** @description The store settings: anyone reads them, staff change them. */
     patch: operations["store_partial_update"];
     trace?: never;
   };

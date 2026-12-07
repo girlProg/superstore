@@ -13,8 +13,6 @@ class HeaderColour(models.TextChoices):
 
 
 class StoreSettings(models.Model):
-    """The one set of settings that describes the store."""
-
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     # Always true and unique, so the database itself refuses a second row.
     only = models.BooleanField(default=True, unique=True, editable=False)

@@ -1,5 +1,3 @@
-"""The shelf, read only and open to anyone."""
-
 from typing import Any
 
 from django.db.models import BooleanField, ExpressionWrapper, Q, QuerySet
@@ -17,7 +15,6 @@ from apps.pictures import CARD_EDGE, PAGE_EDGE
 
 
 def shelf() -> QuerySet[Product]:
-    """Return every product in the order the shop shows them: out of stock last."""
     return Product.objects.annotate(
         out_of_stock=ExpressionWrapper(Q(stock_level=0), output_field=BooleanField())
     ).order_by("out_of_stock", "name", "size", "pk")

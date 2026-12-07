@@ -21,7 +21,6 @@ export function StoreMark({ store }: { store: Store }) {
   return <img className="logo" src={store.logo} alt={store.name} />;
 }
 
-// The narrow header of the screens below home: a way back and the search box.
 export function SearchBand({ store, typed }: { store: Store; typed?: string }) {
   return (
     <Band store={store} className="band-slim">

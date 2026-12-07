@@ -33,7 +33,5 @@ class ProductSerializer(serializers.ModelSerializer[Product]):
 
 
 class ShelfQuerySerializer(serializers.Serializer[None]):
-    """The two ways the product list is narrowed."""
-
     category = serializers.UUIDField(required=False)
     search = serializers.CharField(required=False, allow_blank=True)

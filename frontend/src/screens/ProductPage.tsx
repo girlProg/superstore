@@ -6,6 +6,9 @@ import { goBack } from "../router";
 
 function Details({ id }: { id: string }) {
   const product = useRead<Product>(`/api/v1/products/${encodeURIComponent(id)}/`);
+  if (product.state === "failed" && product.notFound) {
+    return <p className="notice">This product is not on the shelf.</p>;
+  }
   if (product.state !== "ready") {
     return <Notice answers={[product]} />;
   }

@@ -49,10 +49,19 @@ interface Answers {
   products?: Product[];
   session?: Session;
   refusal?: { status: number; body: unknown };
+  unreachable?: string;
 }
 
 function reply(body: unknown, status = 200): Promise<Response> {
   return Promise.resolve(new Response(JSON.stringify(body), { status }));
+}
+
+function list(address: string, products: Product[]): Promise<Response> {
+  const category = new URL(address, "http://localhost").searchParams.get("category");
+  if (category !== null && !/^[0-9a-f-]{36}$/.test(category)) {
+    return reply({ category: ["Must be a valid UUID."] }, 400);
+  }
+  return reply(products);
 }
 
 export function openShop(at: string, answers: Answers = {}): Sent[] {
@@ -65,13 +74,15 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     if (address === "/api/v1/session/") return reply(answers.session ?? STAFF);
     if (address === "/api/v1/categories/") return reply([SNACKS]);
     if (address === `/api/v1/products/${PUFFS.id}/`) return reply(PUFFS);
-    if (address.startsWith("/api/v1/products/?") || address === "/api/v1/products/") {
-      return reply(products);
+    if (address === "/api/v1/products/" || address.startsWith("/api/v1/products/?")) {
+      return list(address, products);
     }
     return reply({ detail: "Not found." }, 404);
   };
 
   vi.stubGlobal("fetch", (address: string, init?: RequestInit) => {
+    // What a browser's fetch does when the connection is lost.
+    if (address === answers.unreachable) return Promise.reject(new TypeError("Failed to fetch"));
     if (init?.method !== "PATCH") return read(address);
     const headers = new Headers(init.headers);
     sent.push({ address, token: headers.get("X-CSRFToken"), body: init.body });

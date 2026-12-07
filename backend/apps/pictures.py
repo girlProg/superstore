@@ -21,17 +21,13 @@ UNREADABLE = (OSError, ValueError, Image.DecompressionBombError)
 
 
 def shrink(source: IO[bytes], edge: int) -> ContentFile[bytes]:
-    """Return a WebP copy of the picture no longer than `edge` on either side.
-
-    Raises one of `UNREADABLE` when the file cannot be read as a picture.
-    """
+    """Raise one of `UNREADABLE` when the file cannot be read as a picture."""
     with Image.open(source) as original:
+        # Before anything loads the pixels, so a large JPEG is decoded at a reduced size.
+        original.thumbnail((edge, edge))
         # Phones record which way up a photo is instead of turning its pixels,
         # and the copy keeps no such record.
         picture = ImageOps.exif_transpose(original)
-        picture.thumbnail((edge, edge))
-        if picture.mode not in {"RGB", "RGBA"}:
-            picture = picture.convert("RGBA" if picture.has_transparency_data else "RGB")
         content = BytesIO()
         picture.save(content, format="WEBP", quality=80)
     return ContentFile(content.getvalue())
