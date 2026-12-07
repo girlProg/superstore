@@ -324,7 +324,7 @@ tickets:
     title: Similar items on the product page
     module: catalog
     risk: low
-    status: draft
+    status: ready
     requirement: >-
       The product page shows a row of other products from the same category. Staff do no work
       for it.
@@ -335,7 +335,8 @@ tickets:
       - "Needs FR-02 first. Reference: the similar items row at the foot of reference picture 04."
       - "The system finds the products from the same category, so staff do no work for it."
       - "The product itself is left out. Out-of-stock products come last, as they do on the shelf."
-      - "How many products show is a store setting, which this ticket adds."
+      - "How many products show is a store setting, which this ticket adds. It starts at 8."
+      - "The row scrolls sideways, like the category rows on the home screen."
 
   - id: FR-16
     title: Buy again row
