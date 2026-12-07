@@ -29,6 +29,12 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.production \
     OBJECT_STORAGE_ACCESS_KEY=unused \
     OBJECT_STORAGE_SECRET_KEY=unused \
     OBJECT_STORAGE_PUBLIC_DOMAIN=unused.invalid \
+    EMAIL_HOST=unused.invalid \
+    EMAIL_PORT=587 \
+    EMAIL_HOST_USER=unused \
+    EMAIL_HOST_PASSWORD=unused \
+    EMAIL_FROM=unused@unused.invalid \
+    DJANGO_ADMINS=unused@unused.invalid \
     python manage.py collectstatic --noinput
 
 

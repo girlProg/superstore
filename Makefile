@@ -13,7 +13,9 @@ DEPLOY_CHECK_KEY := deploy-check-only-never-a-real-key-0123456789-abcdefghij
 # The production settings read where photos are kept. The check connects to none of it.
 DEPLOY_CHECK_STORAGE := OBJECT_STORAGE_BUCKET=unused OBJECT_STORAGE_ENDPOINT=https://unused.invalid \
 	OBJECT_STORAGE_REGION=unused OBJECT_STORAGE_ACCESS_KEY=unused OBJECT_STORAGE_SECRET_KEY=unused \
-	OBJECT_STORAGE_PUBLIC_DOMAIN=unused.invalid
+	OBJECT_STORAGE_PUBLIC_DOMAIN=unused.invalid EMAIL_HOST=unused.invalid EMAIL_PORT=587 \
+	EMAIL_HOST_USER=unused EMAIL_HOST_PASSWORD=unused EMAIL_FROM=unused@unused.invalid \
+	DJANGO_ADMINS=unused@unused.invalid
 
 check: tools-check backend-check frontend-check api-types-check browser-check
 
