@@ -39,3 +39,17 @@ STORAGES = {
     },
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
+
+# Mail goes out through Oracle Email Delivery over SMTP, with Django's own sender. The From
+# address must be an approved sender on a verified email domain.
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = env.str("EMAIL_HOST")
+EMAIL_PORT = env.int("EMAIL_PORT")
+EMAIL_HOST_USER = env.str("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD")
+EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 20
+DEFAULT_FROM_EMAIL = env.str("EMAIL_FROM")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# Who is emailed when the server hits an error.
+ADMINS = env.list("DJANGO_ADMINS")

@@ -10,7 +10,7 @@ Staging runs on [Openship](https://openship.io), a self-hosted platform on the o
 | `deploy/web.Dockerfile` | The one public container: Caddy with the built app and Django's static files |
 | `deploy/Caddyfile` | Serves the app and static files, and passes `/api/`, `/healthz/` and the admin to the API |
 
-Product photos are kept in Oracle Object Storage (ADR 0003), not on the server.
+Product photos are kept in Oracle Object Storage (ADR 0003), not on the server. Mail goes out through Oracle Email Delivery over SMTP from `noreply@superstore-staging.yedite.ch`, signed in as the shared `yeditech-mailer` user that sends for every Yeditech app. For now the only mail is an alert to the owner when the server hits an error.
 
 ## The project environment
 
@@ -29,6 +29,12 @@ Openship injects these into every container. Mark the secrets as secret. Values 
 | `OBJECT_STORAGE_ACCESS_KEY` | secret: the customer secret key's access key |
 | `OBJECT_STORAGE_SECRET_KEY` | secret: the customer secret key itself |
 | `OBJECT_STORAGE_PUBLIC_DOMAIN` | `objectstorage.<region>.oraclecloud.com/n/<namespace>/b/<bucket>/o` |
+| `EMAIL_HOST` | `smtp.email.<region>.oci.oraclecloud.com` |
+| `EMAIL_PORT` | `587` |
+| `EMAIL_HOST_USER` | secret: the SMTP credential's username |
+| `EMAIL_HOST_PASSWORD` | secret: the SMTP credential's password |
+| `EMAIL_FROM` | an approved sender on a verified email domain |
+| `DJANGO_ADMINS` | who is emailed about server errors, comma-separated |
 
 `POSTGRES_PASSWORD` and the password inside `DATABASE_URL` must be the same; set both in one command. A changed value reaches the containers only on the next deploy.
 
