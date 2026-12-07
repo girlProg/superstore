@@ -63,15 +63,15 @@ tickets:
       - "Price is in naira, kobo allowed. It is stored exactly (decimal, 12 digits, 2 places) and must be more than zero."
       - "Size may be empty. Photo may be empty. When a photo is given it is an image, saved under products/."
       - "Categories are one flat list. Each product has exactly one category. A category that a product uses cannot be deleted."
-      - "Stock level is a count of how many are on the shelf (answer to Q1). It is not a set of levels such as in stock, running low or out of stock."
-      - "Order of work (answer to Q2): the code merges first, and the tests follow and must pass against it."
+      - "Stock level is a count of how many are on the shelf. It is not a set of levels such as in stock, running low or out of stock."
+      - "Order of work: the code merges first, and the tests follow and must pass against it."
       - "Read back means the admin product page and the admin product list."
       - "Staff means active superusers until a staff-roles ticket exists. The code may name FR-25 for that; FR-25 is not on the board."
       - "Admin list shows name, size, category, price and stock level. Price and stock level are editable in the list. Search by name. Filter by category and by stock level."
       - "Ids are UUID v7, as ADR 0001 records."
       - "Photos: Pillow is added. MEDIA_URL and MEDIA_ROOT are set, MEDIA_ROOT is git-ignored under backend/, and photos are served only when DEBUG is on."
       - "No API and no frontend change in this ticket. Browse, search, spreadsheet import, tills and barcodes, price history, other staff roles, retiring products and where photos live on a live server are out of scope."
-      - "Acceptance example: a superuser adds Cheese puffs, size Big, price 700, a photo, category Snacks, with a stock count. Then the price is changed to 750 and the stock level is changed to a new count (for example 0, where the plan said out of stock, because stock is a count). The product page and the list show the new values."
+      - "Acceptance example: a superuser adds Cheese puffs, size Big, price 700, a photo, category Snacks, with a stock count. Then the price is changed to 750 and the stock level is changed to a new count (for example 0, meaning none left, because stock is a count). The product page and the list show the new values."
       - "A user who is not a superuser is sent to sign in."
 
   - id: FR-02
