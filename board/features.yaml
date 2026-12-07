@@ -16,8 +16,9 @@ questions:
   Q1:
     text: >-
       Where do product photos live, and how are they served, on a live server? This is open
-      as SUPE-12, whose goal says it must be settled before FR-02 is planned or anything is
-      deployed. It blocks the tickets that show product photos to customers.
+      as SUPE-12, and it must be decided before anything goes live. It does not block building
+      FR-02, which keeps photos in the local media folder as FR-01 does. It still blocks FR-11,
+      whose picture follows this decision.
     answered: false
   Q2:
     text: >-
@@ -109,8 +110,6 @@ tickets:
     module: catalog
     risk: low
     status: ready
-    questions:
-      - Q1
     requirement: >-
       Customers browse the shelf by category on their phone and search it by name, without
       signing in. The four shop screens are Home, Category, Search and Product page.
