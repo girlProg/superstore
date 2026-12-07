@@ -143,18 +143,32 @@ tickets:
       Customers sign in, keep a delivery address and see their past orders.
     test: >-
       A customer signs in, saves an address and sees only their own past orders.
+    notes:
+      - "No passwords and no separate sign-up. A customer gives an email address or a phone number and receives a one-time code; the account exists from that first sign-in."
+      - "Still to decide: the code's length, how long it lasts and how many tries it allows, and the SMS provider for phone codes. Email codes can go out through the mail the server already sends."
+      - "When a customer signs in, the basket kept on their phone (FR-04) moves into the account."
 
   - id: FR-04
     title: Basket
     module: basket
     risk: medium
-    status: draft
+    status: ready
     requirement: >-
       A customer puts products in a basket and chooses, for each item, what should happen if
       it is missing.
     test: >-
       A basket keeps the quantity and the missing-item choice for each item, and totals the
       prices from the shelf.
+    notes:
+      - "Needs FR-02 first. References: the basket in reference picture 09, the add button on the cards in pictures 05 to 07, the product page's Add to basket in picture 08, and the basket button in the floating bar."
+      - "Three missing-item choices: Swap for something similar, which is the default; Leave it out and refund me; Ask me first. The basket only records the choice. How the shopper asks, with the product, photo and price the customer answers with one tap, is built with FR-06."
+      - "The basket is kept on the customer's phone, in the browser, so it needs no sign-in and survives closing the app. FR-03 moves it into the account when the customer signs in."
+      - "Prices and the subtotal always come from the shelf on the server, never from what the phone holds."
+      - "Basket screen: each item shows its photo, name, price and its missing-item choice, which a tap changes; a minus, quantity and plus control, where minus at 1 becomes a bin that removes the item; an Add items button back to the shop; and the subtotal."
+      - "Out of this ticket: delivery fee and other fees (FR-14, FR-05), loyalty, order notes and sending as a gift (no tickets). The Go to checkout button arrives with FR-05."
+      - "Adding: a round plus button on each product card's photo adds one; once the product is in the basket it becomes minus, quantity and plus in place. The product page has a quantity control and an Add to basket button fixed at the foot of the screen."
+      - "An out-of-stock product has no plus button and no Add to basket, so it cannot be added."
+      - "A basket button with a count of items opens the basket. The account and search parts of the floating bar wait for FR-03 and their own ticket."
 
   - id: FR-05
     title: Checkout and payment
