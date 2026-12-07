@@ -106,3 +106,22 @@ test("a tap on a card opens the product; a tap for a new tab is left to the brow
   expect(window.location.pathname).toBe(`/product/${PUFFS.id}`);
   expect(await screen.findByRole("heading", { name: PUFFS.name })).toBeVisible();
 });
+
+// FR-15: the product page's row of other products from its category.
+test("a product page shows its similar products in a row, each opening its own page", async () => {
+  const chinChin = { ...PUFFS, id: "0199b000-0000-7000-8000-000000000003", name: "Chin chin" };
+  openShop(`/product/${PUFFS.id}`, { similar: [chinChin] });
+
+  const row = await screen.findByRole("region", { name: "Similar products" });
+
+  expect(row).toHaveTextContent("Chin chin");
+  fireEvent.click(screen.getByRole("link", { name: /Chin chin/ }));
+  expect(window.location.pathname).toBe(`/product/${chinChin.id}`);
+});
+
+test("a product with no similar products shows no row", async () => {
+  openShop(`/product/${PUFFS.id}`);
+
+  expect(await screen.findByRole("heading", { name: PUFFS.name })).toBeVisible();
+  expect(screen.queryByRole("region", { name: "Similar products" })).not.toBeInTheDocument();
+});

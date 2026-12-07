@@ -9,6 +9,7 @@ export interface Draft {
   address: string;
   header: HeaderColour;
   hours: Hours;
+  similarProducts: string;
   logoFile: File | null;
   removeLogo: boolean;
 }
@@ -30,6 +31,7 @@ export function draftOf(store: Store): Draft {
       saturday: day("saturday"),
       sunday: day("sunday"),
     },
+    similarProducts: String(store.similar_products),
     logoFile: null,
     removeLogo: false,
   };
@@ -45,12 +47,30 @@ function weekOf(hours: Hours): Week | null {
   return hours;
 }
 
+export const SIMILAR_PRODUCTS_MOST = 50;
+
+function countOf(typed: string): number {
+  const count = Number(typed);
+  if (
+    typed.trim() === "" ||
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > SIMILAR_PRODUCTS_MOST
+  ) {
+    throw new Error(
+      `Give how many similar products to show, from 1 to ${String(SIMILAR_PRODUCTS_MOST)}.`,
+    );
+  }
+  return count;
+}
+
 export async function save(draft: Draft, token: string): Promise<Store> {
   const change = {
     name: draft.name,
     address: draft.address,
     look: { header: draft.header },
     opening_hours: weekOf(draft.hours),
+    similar_products: countOf(draft.similarProducts),
     ...(draft.removeLogo && draft.logoFile === null ? { logo: null } : {}),
   };
   // The logo travels alone, as a file; it goes first so a refused picture saves nothing.

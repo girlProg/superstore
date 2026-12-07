@@ -52,6 +52,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/products/{id}/similar/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Other products from the product's category, as many as the store settings say. */
+    get: operations["products_similar_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/session/": {
     parameters: {
       query?: never;
@@ -116,6 +133,8 @@ export interface components {
       logo?: string | null;
       look?: components["schemas"]["Look"];
       opening_hours?: components["schemas"]["Week"] | null;
+      /** @description How many products from the same category the product page shows. */
+      similar_products?: number;
     };
     /**
      * @description A product as anyone may see it: whether it is out of stock, never how many there are.
@@ -148,6 +167,8 @@ export interface components {
       logo?: string | null;
       look?: components["schemas"]["Look"];
       opening_hours?: components["schemas"]["Week"] | null;
+      /** @description How many products from the same category the product page shows. */
+      similar_products?: number;
     };
     Week: {
       monday: components["schemas"]["Day"];
@@ -225,6 +246,27 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Product"];
+        };
+      };
+    };
+  };
+  products_similar_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Product"][];
         };
       };
     };

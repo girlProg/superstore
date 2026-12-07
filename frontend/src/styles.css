@@ -464,6 +464,10 @@ h1 {
   margin: 12px 16px 0;
 }
 
+.similar {
+  padding: 12px 0 24px;
+}
+
 .settings {
   display: flex;
   flex-direction: column;
@@ -481,6 +485,17 @@ h1 {
   gap: 6px;
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hint {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
 }
 
 .settings input:not([type="checkbox"]),

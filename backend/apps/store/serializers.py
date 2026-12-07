@@ -48,7 +48,14 @@ class StoreSerializer(serializers.ModelSerializer[StoreSettings]):
 
     class Meta:
         model = StoreSettings
-        fields: ClassVar = ["name", "address", "logo", "look", "opening_hours"]
+        fields: ClassVar = [
+            "name",
+            "address",
+            "logo",
+            "look",
+            "opening_hours",
+            "similar_products",
+        ]
 
     def validate_logo(self, logo: File[bytes] | None) -> File[bytes] | None:
         if logo is None:

@@ -2,7 +2,7 @@ import type { SyntheticEvent } from "react";
 import { useState } from "react";
 
 import type { HeaderColour, Store } from "../api/types";
-import { draftOf, save, whyNotSaved, type Draft } from "./changes";
+import { draftOf, save, SIMILAR_PRODUCTS_MOST, whyNotSaved, type Draft } from "./changes";
 import { HoursFields } from "./HoursFields";
 import { LogoFields } from "./LogoFields";
 
@@ -95,6 +95,26 @@ export function StoreSettingsForm(props: Props) {
           change({ hours });
         }}
       />
+      <div className="field">
+        <label>
+          Similar products
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={SIMILAR_PRODUCTS_MOST}
+            step={1}
+            value={draft.similarProducts}
+            aria-describedby="similar-products-hint"
+            onChange={(event) => {
+              change({ similarProducts: event.target.value });
+            }}
+          />
+        </label>
+        <p id="similar-products-hint" className="hint">
+          How many products from the same category a product page shows.
+        </p>
+      </div>
       <p className="told" role="status">
         {outcome.state === "told" ? outcome.words : ""}
       </p>

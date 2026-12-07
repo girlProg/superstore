@@ -34,6 +34,7 @@ export const STORE: Store = {
   logo: null,
   look: { header: "red" },
   opening_hours: WEEK,
+  similar_products: 8,
 };
 
 export const STAFF: Session = { is_staff: true, csrf_token: "generated-token" };
@@ -47,6 +48,7 @@ export interface Sent {
 interface Answers {
   store?: Store;
   products?: Product[];
+  similar?: Product[];
   session?: Session;
   refusal?: { status: number; body: unknown };
   unreachable?: string;
@@ -69,11 +71,16 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
   const store = answers.store ?? STORE;
   const products = answers.products ?? [PUFFS];
 
+  const fixed = new Map<string, unknown>([
+    ["/api/v1/store/", store],
+    ["/api/v1/session/", answers.session ?? STAFF],
+    ["/api/v1/categories/", [SNACKS]],
+    [`/api/v1/products/${PUFFS.id}/`, PUFFS],
+    [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
+  ]);
+
   const read = (address: string): Promise<Response> => {
-    if (address === "/api/v1/store/") return reply(store);
-    if (address === "/api/v1/session/") return reply(answers.session ?? STAFF);
-    if (address === "/api/v1/categories/") return reply([SNACKS]);
-    if (address === `/api/v1/products/${PUFFS.id}/`) return reply(PUFFS);
+    if (fixed.has(address)) return reply(fixed.get(address));
     if (address === "/api/v1/products/" || address.startsWith("/api/v1/products/?")) {
       return list(address, products);
     }
