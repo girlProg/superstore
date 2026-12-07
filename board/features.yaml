@@ -18,8 +18,9 @@ questions:
       Where do product photos live, and how are they served, on a live server? This is open
       as SUPE-12, and it must be decided before anything goes live. It does not block building
       FR-02, which keeps photos in the local media folder as FR-01 does. It still blocks FR-11,
-      whose picture follows this decision.
-    answered: false
+      whose picture follows this decision. Answered: Oracle Object Storage, publicly readable,
+      through its S3-compatible endpoint (ADR 0003).
+    answered: true
   Q2:
     text: >-
       Reference pictures for our own staff dashboard. None exist yet. The owner gives them

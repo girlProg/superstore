@@ -1,0 +1,89 @@
+# The staging stack on Openship, selected by openship.json. compose.yml is the developer's
+# Postgres and Redis only.
+#
+# Openship's compose dialect is narrower than Docker Compose's, and this file is written for it:
+#   - No `${VAR}` and no `env_file`. Openship injects the project's environment into every
+#     container and does not interpolate this file; a key written here overrides the injected
+#     one. So this file holds only literal values, and every secret is in the project
+#     environment (deploy/README.md lists the keys).
+#   - No `depends_on` conditions: Openship keeps start order only, so the api migrates before
+#     it serves and restarts until the database accepts connections.
+#   - No `image:` on a built service (that means "pull"), and no `logging`.
+#   - `web` is the one public service. Openship's edge ends TLS and routes the domain to it.
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: deploy/backend.Dockerfile
+  restart: unless-stopped
+  environment:
+    REDIS_URL: redis://redis:6379/0
+    # Recent boto3 sends checksums that S3-compatible services other than Amazon may refuse.
+    AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+    AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+  depends_on:
+    - db
+    - redis
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    # POSTGRES_PASSWORD arrives from the project environment.
+    environment:
+      POSTGRES_USER: superstore
+      POSTGRES_DB: superstore
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "superstore", "-d", "superstore"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8
+    restart: unless-stopped
+    # Celery's broker: queued tasks must survive a restart and must never be evicted.
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  api:
+    <<: *backend
+    command: sh -c "python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 60 --access-logfile -"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/healthz/', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  worker:
+    <<: *backend
+    command: celery --app config worker --loglevel info --concurrency 2
+    healthcheck:
+      test: ["CMD", "celery", "--app", "config", "inspect", "ping", "--timeout", "5"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  redisdata:
