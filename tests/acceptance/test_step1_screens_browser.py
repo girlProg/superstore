@@ -48,7 +48,7 @@ PASSPHRASE = "a-generated-passphrase-91"
 STAFF_EMAIL = "store.manager@example.test"
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
-# Red is the logo's red as the owner approved it; FR-10 states green.
+# The owner approved this red; FR-10 states green.
 HEADER_COLOURS = {
     "red": "rgb(214, 66, 60)",
     "green": "rgb(42, 127, 67)",
