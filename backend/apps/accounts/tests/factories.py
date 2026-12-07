@@ -12,3 +12,7 @@ class UserFactory(DjangoModelFactory[User]):
     email = factory.Sequence(lambda n: f"user{n}@example.test")
     full_name = factory.Sequence(lambda n: f"Generated User {n}")
     password = factory.LazyFunction(lambda: make_password("a-generated-passphrase-91"))
+
+
+class SuperuserFactory(UserFactory):
+    is_superuser = True
