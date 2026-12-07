@@ -1,8 +1,8 @@
 """Attempts to get bad values onto the shelf through the admin, or past its door.
 
-Intent: step 5 of the FR-01 shelf plan asks for bad prices, a photo that is not an image,
-duplicate names, deleting a category in use, a bad stock level and a user who is not a
-superuser editing. What counts as bad comes from the FR-01 notes in board/features.yaml.
+Intent: the shelf must refuse bad prices, a photo that is not an image, duplicate names,
+deleting a category in use, a bad stock level and a user who is not a superuser editing.
+What counts as bad comes from the FR-01 notes in board/features.yaml.
 """
 
 from collections.abc import Callable

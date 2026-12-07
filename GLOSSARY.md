@@ -8,7 +8,7 @@ The words this project uses for its own things. Each thing has one word, and the
 Everything built for Superstore taken together.
 
 **Product**:
-An item the store sells, with one name, size, price, photo, category and stock level. Each size of an item is its own product.
+A thing the store sells, with one name, size, price, photo, category and stock level. Each size of a thing is its own product.
 
 Avoid: Item, SKU, Good, Article
 
