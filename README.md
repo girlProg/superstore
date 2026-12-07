@@ -64,7 +64,9 @@ make web       # the frontend's dev server
 make check
 ```
 
-This runs the linter, the type checker and the tests for the tools, the backend and the frontend, the feature-map validator, a check that every model change has a migration, Django's deployment check against the production settings, the frontend build (with accessibility lint rules), and a check that the frontend's API types match the backend. The backend's tests run the role tests in `tests/` (the acceptance and challenge tests) as well as the backend's own, and they need `make up` first.
+This runs the linter, the type checker and the tests for the tools, the backend and the frontend, the feature-map validator, a check that every model change has a migration, Django's deployment check against the production settings, the frontend build (with accessibility lint rules), a check that the frontend's API types match the backend, and the browser tests. The backend's tests run the role tests in `tests/` (the acceptance and challenge tests) as well as the backend's own, and they need `make up` first.
+
+The browser tests are the role tests that drive a real browser. [Playwright](https://playwright.dev/python/) runs Chromium on a phone-sized screen, 360 px wide, that takes taps. A test asks for Playwright's `page`, fills the database through the models, then opens a screen by its address: the backend and the built shop answer on one address, so the shop's screens and the admin's sign-in are both reachable. A test fails when a screen it opens throws a script error, fails to load its code or gets a server error from the backend, whatever the test itself checks. `make browser-check` builds the shop, downloads the browser the first time and runs only these tests; `make backend-test` leaves them out. In the pipeline they run in the Backend check, and a failed test's screenshot and trace are kept with the run.
 
 ## How work is done
 

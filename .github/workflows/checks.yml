@@ -40,7 +40,7 @@ jobs:
   backend:
     name: Backend
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:18
@@ -78,6 +78,28 @@ jobs:
 
       - name: Lint, types, migrations, deployment check and tests
         run: make backend-check
+
+      # The browser tests run in this required check because they need its database.
+      # They build the shop first, so the job needs Node too.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Browser and the system libraries it needs
+        run: cd backend && uv run playwright install --with-deps chromium
+
+      - name: Browser tests at phone width
+        run: make browser-check
+
+      - name: Keep what the browser saw in a failed test
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-results
+          path: backend/test-results/
+          if-no-files-found: ignore
 
   frontend:
     name: Frontend
