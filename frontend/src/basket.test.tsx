@@ -14,6 +14,8 @@ const CHIN_CHIN: Product = {
   category: SNACKS.id,
   group: null,
   out_of_stock: false,
+  cut_price: null,
+  percent_off: null,
 };
 
 const ALMONDS: Product = {

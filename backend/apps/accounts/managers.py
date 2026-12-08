@@ -25,6 +25,17 @@ class UserManager(BaseUserManager["User"]):
     def get_by_natural_key(self, username: str | None) -> User:
         return self.get(email=normalise_email(username))
 
+    def get_or_create_customer(self, *, email: str | None = None, phone: str | None = None) -> User:
+        """Return the account for a one-time-code address, made on its first sign-in."""
+        lookup = {"email": email} if email else {"phone": phone}
+        try:
+            return self.get(**lookup)
+        except self.model.DoesNotExist:
+            user = self.model(**lookup, is_superuser=False)
+            user.set_unusable_password()
+            user.save()
+            return user
+
     def _create(
         self, email: str, full_name: str, password: str | None, *, is_superuser: bool
     ) -> User:

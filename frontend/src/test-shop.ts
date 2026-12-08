@@ -33,6 +33,8 @@ export const PUFFS: Product = {
   category: SNACKS.id,
   group: null,
   out_of_stock: false,
+  cut_price: null,
+  percent_off: null,
 };
 
 const day = { opens: "07:00", closes: "22:00" };
@@ -60,7 +62,17 @@ export const STORE: Store = {
   similar_products: 8,
 };
 
-export const STAFF: Session = { is_staff: true, csrf_token: "generated-token" };
+export const STAFF: Session = {
+  is_staff: true,
+  is_signed_in: true,
+  csrf_token: "generated-token",
+};
+
+export const VISITOR: Session = {
+  is_staff: false,
+  is_signed_in: false,
+  csrf_token: "generated-token",
+};
 
 export interface Sent {
   address: string;
@@ -73,6 +85,8 @@ interface Answers {
   categories?: Category[];
   products?: Product[];
   groups?: (Group & { category: string })[];
+  // The code a customer is sent, checked by the sign-in screen's own mock.
+  code?: string;
   similar?: Product[];
   session?: Session;
   refusal?: { status: number; body: unknown };
@@ -148,6 +162,38 @@ function basket(body: unknown, products: Product[]): Promise<Response> {
     })),
     subtotal: subtotal.toFixed(2),
   });
+}
+
+function isAuthPost(address: string, init: RequestInit | undefined, path: string): boolean {
+  return address === path && init?.method === "POST";
+}
+
+function signIn(body: unknown, expectedCode: string): Promise<Response> {
+  const given = isRecord(body) ? body["code"] : undefined;
+  if (given !== expectedCode) {
+    return reply({ detail: "That code is wrong, expired, or already used." }, 400);
+  }
+  return reply({ is_staff: false, is_signed_in: true, csrf_token: STAFF.csrf_token });
+}
+
+// The sign-in screen's two requests, each recorded as `sent`, or null for
+// anything else, left for the caller to answer.
+function authResponse(
+  address: string,
+  init: RequestInit | undefined,
+  sent: Sent[],
+  code: string,
+): Promise<Response> | null {
+  if (isAuthPost(address, init, "/api/v1/auth/code/")) {
+    sent.push({ address, token: null, body: jsonBody(init) });
+    return reply({ detail: "If that address or number has an account, a code was sent." });
+  }
+  if (isAuthPost(address, init, "/api/v1/auth/sign-in/")) {
+    const body = jsonBody(init);
+    sent.push({ address, token: null, body });
+    return signIn(body, code);
+  }
+  return null;
 }
 
 function isoDate(moment: Date): string {
@@ -366,18 +412,29 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     return reply({ detail: "Not found." }, 404);
   };
 
-  vi.stubGlobal("fetch", (address: string, init?: RequestInit) => {
+  const specialCases: ((address: string, init?: RequestInit) => Promise<Response> | null)[] = [
     // What a browser's fetch does when the connection is lost.
-    if (address === answers.unreachable) return Promise.reject(new TypeError("Failed to fetch"));
-    if (isBasketPost(address, init)) {
+    (address) =>
+      address === answers.unreachable ? Promise.reject(new TypeError("Failed to fetch")) : null,
+    (address, init) => {
+      if (!isBasketPost(address, init)) return null;
       const body = jsonBody(init);
       sent.push({ address, token: null, body });
       return basket(body, products);
-    }
-    if (address === "/api/v1/checkout/" && init?.method === "POST") {
+    },
+    (address, init) => authResponse(address, init, sent, answers.code ?? "123456"),
+    (address, init) => {
+      if (address !== "/api/v1/checkout/" || init?.method !== "POST") return null;
       const body = jsonBody(init);
       sent.push({ address, token: null, body });
       return checkoutResponse(body, products, answers, orders);
+    },
+  ];
+
+  vi.stubGlobal("fetch", (address: string, init?: RequestInit) => {
+    for (const specialCase of specialCases) {
+      const answer = specialCase(address, init);
+      if (answer !== null) return answer;
     }
     if (init?.method !== "PATCH") return read(address);
     return patchResponse(address, init, store, answers, sent);

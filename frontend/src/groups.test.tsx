@@ -25,6 +25,8 @@ function product(partial: Partial<Product> & { id: string; name: string }): Prod
     category: DAIRY.id,
     group: null,
     out_of_stock: false,
+    cut_price: null,
+    percent_off: null,
     ...partial,
   };
 }

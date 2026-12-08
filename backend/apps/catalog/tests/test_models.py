@@ -1,5 +1,6 @@
-"""The rules in the FR-01, FR-13 and FR-18 notes in board/features.yaml, and ADR 0001 for ids."""
+"""The rules in the FR-01, FR-12, FR-13 and FR-18 notes in board/features.yaml, and ADR 0001."""
 
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -178,3 +179,80 @@ def test_a_group_that_a_product_uses_cannot_be_deleted() -> None:
 
     with pytest.raises(ProtectedError):
         group.delete()
+
+
+# FR-12: price cuts with the old price struck through.
+
+
+def test_a_cut_price_must_be_less_than_the_old_price() -> None:
+    product = ProductFactory.build(
+        price=Decimal("700.00"),
+        cut_price=Decimal("700.00"),
+        cut_starts=date(2026, 1, 1),
+        cut_ends=date(2026, 1, 31),
+    )
+
+    with pytest.raises(ValidationError, match="The cut price must be less than the old price"):
+        product.full_clean()
+
+
+@pytest.mark.parametrize("cut_price", [Decimal("0.00"), Decimal("-1.00")])
+def test_a_cut_price_must_be_more_than_zero(cut_price: Decimal) -> None:
+    product = ProductFactory.build(
+        price=Decimal("700.00"),
+        cut_price=cut_price,
+        cut_starts=date(2026, 1, 1),
+        cut_ends=date(2026, 1, 31),
+    )
+
+    with pytest.raises(ValidationError) as refused:
+        product.full_clean()
+    assert "cut_price" in refused.value.message_dict
+
+
+def test_a_cut_needs_a_price_and_both_dates_together() -> None:
+    product = ProductFactory.build(price=Decimal("700.00"), cut_price=Decimal("650.00"))
+
+    with pytest.raises(ValidationError, match="needs a cut price, a start date and an end date"):
+        product.full_clean()
+
+
+def test_a_cut_end_date_cannot_be_before_its_start_date() -> None:
+    product = ProductFactory.build(
+        price=Decimal("700.00"),
+        cut_price=Decimal("650.00"),
+        cut_starts=date(2026, 1, 31),
+        cut_ends=date(2026, 1, 1),
+    )
+
+    with pytest.raises(ValidationError, match="The end date cannot be before the start date"):
+        product.full_clean()
+
+
+def test_a_product_with_no_cut_has_no_active_cut() -> None:
+    assert ProductFactory.build().active_cut() is None
+
+
+def test_a_cut_outside_its_dates_is_not_active() -> None:
+    today = date(2026, 6, 15)
+    before = ProductFactory.build(
+        cut_price=Decimal("650.00"), cut_starts=date(2026, 7, 1), cut_ends=date(2026, 7, 31)
+    )
+    after = ProductFactory.build(
+        cut_price=Decimal("650.00"), cut_starts=date(2026, 5, 1), cut_ends=date(2026, 5, 31)
+    )
+
+    assert before.active_cut(today) is None
+    assert after.active_cut(today) is None
+
+
+def test_a_cut_inside_its_dates_shows_the_cut_price_and_the_percentage_off() -> None:
+    today = date(2026, 6, 15)
+    product = ProductFactory.build(
+        price=Decimal("700.00"),
+        cut_price=Decimal("525.00"),
+        cut_starts=today - timedelta(days=1),
+        cut_ends=today + timedelta(days=1),
+    )
+
+    assert product.active_cut(today) == (Decimal("525.00"), 25)

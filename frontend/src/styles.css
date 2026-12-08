@@ -4,6 +4,7 @@
   --line: #e8e8e8;
   --tile: #f6f6f6;
   --fill: #f1f1f1;
+  --cut: #d6282f;
   color-scheme: light;
   font-family:
     Figtree,
@@ -457,6 +458,45 @@ h1 {
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--ink-soft);
+}
+
+/* FR-12: a cut price shows the new price in red, the old price struck through
+   beside it, and a red percentage-off badge underneath. */
+.price-cut {
+  display: flex;
+  flex-direction: column;
+}
+
+.price-cut-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.price-cut-row .price:first-child {
+  color: var(--cut);
+}
+
+.price-old {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
+.price-cut .price-old .price {
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.percent-off {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--cut);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #fff;
 }
 
 .card-out img,
