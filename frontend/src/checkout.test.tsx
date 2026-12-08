@@ -132,7 +132,7 @@ test("placing a Confirm first order with no email shows the store's refusal", as
 
   fireEvent.click(screen.getByRole("button", { name: "Place order" }));
 
-  expect(await screen.findByRole("status")).toHaveTextContent(/email/i);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/email/i);
 });
 
 test("placing a Pay now order by Paystack empties the basket, on its way out to pay", async () => {

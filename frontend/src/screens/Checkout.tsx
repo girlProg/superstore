@@ -131,7 +131,7 @@ function FulfilmentFields({
         />
         <span className="option-title">Confirm first</span>
         <span className="option-hint">
-          The store checks every item first, then sends the confirmed total to pay.
+          The store checks every item first, then emails the confirmed total to pay.
         </span>
       </label>
     </fieldset>
@@ -212,10 +212,9 @@ function EmailField({ form, onChange }: { form: FormState; onChange: (email: str
   if (form.fulfilment !== "confirm_first") return null;
   return (
     <label>
+      Email
       <input
         type="email"
-        aria-label="Email"
-        placeholder="you@example.com"
         value={form.email}
         onChange={(event) => {
           onChange(event.target.value);
@@ -235,6 +234,15 @@ function OrderSummaryRow({ pricing }: { pricing: PricingAnswer }) {
       </span>
       <Price price={pricing.data.subtotal} />
     </Link>
+  );
+}
+
+function Refusal({ outcome }: { outcome: Outcome }) {
+  if (outcome.state !== "told") return null;
+  return (
+    <p className="told" role="alert">
+      {outcome.words}
+    </p>
   );
 }
 
@@ -336,9 +344,7 @@ function CheckoutForm({ store }: { store: Store }) {
         }}
       />
       <OrderSummaryRow pricing={pricing} />
-      <p className="told" role="status">
-        {outcome.state === "told" ? outcome.words : ""}
-      </p>
+      <Refusal outcome={outcome} />
       <div className="add-bar">
         <button
           type="submit"
