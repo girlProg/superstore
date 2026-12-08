@@ -130,6 +130,8 @@ tickets:
       - "Search matches part of a name, ignoring capitals. Its results use the product cards from reference picture 02, since no picture shows a search page."
       - "Photos are sent as small copies, not the full file, so pages load quickly on a phone."
       - "The app uses one downloaded font, Figtree, for all its text, and downloads no other font."
+      - "While a screen loads it shows grey skeletons shaped like what is coming (the header, category chips, rows of cards, the product photo and its text), not the word Loading. Screen readers still hear that it is loading. Photos show a grey tile until they arrive."
+      - "The coloured header with the search field stays fixed at the top while the page scrolls."
       - "The product page shows the photo, name, size, price and the out-of-stock mark. It has no add to basket button yet; FR-04 adds it."
       - "These screens are read only. Nothing on them writes to the system."
       - "The store's name, logo and header colour come from the store settings, never from the code."
