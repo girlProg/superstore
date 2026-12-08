@@ -390,20 +390,28 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     return reply({ detail: "Not found." }, 404);
   };
 
-  vi.stubGlobal("fetch", (address: string, init?: RequestInit) => {
+  const specialCases: ((address: string, init?: RequestInit) => Promise<Response> | null)[] = [
     // What a browser's fetch does when the connection is lost.
-    if (address === answers.unreachable) return Promise.reject(new TypeError("Failed to fetch"));
-    if (isBasketPost(address, init)) {
+    (address) => (address === answers.unreachable ? Promise.reject(new TypeError("Failed to fetch")) : null),
+    (address, init) => {
+      if (!isBasketPost(address, init)) return null;
       const body = jsonBody(init);
       sent.push({ address, token: null, body });
       return basket(body, products);
-    }
-    const authAnswer = authResponse(address, init, sent, answers.code ?? "123456");
-    if (authAnswer !== null) return authAnswer;
-    if (address === "/api/v1/checkout/" && init?.method === "POST") {
+    },
+    (address, init) => authResponse(address, init, sent, answers.code ?? "123456"),
+    (address, init) => {
+      if (address !== "/api/v1/checkout/" || init?.method !== "POST") return null;
       const body = jsonBody(init);
       sent.push({ address, token: null, body });
       return checkoutResponse(body, products, answers, orders);
+    },
+  ];
+
+  vi.stubGlobal("fetch", (address: string, init?: RequestInit) => {
+    for (const specialCase of specialCases) {
+      const answer = specialCase(address, init);
+      if (answer !== null) return answer;
     }
     if (init?.method !== "PATCH") return read(address);
     return patchResponse(address, init, store, answers, sent);

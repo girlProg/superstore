@@ -21,7 +21,7 @@ interface Props {
   onSaved: (store: Store) => void;
 }
 
-function ShopScreen({ store, first, second }: { store: Store; first: string; second: string }) {
+function CatalogScreen({ store, first, second }: { store: Store; first: string; second: string }) {
   const address = useAddress();
   switch (first) {
     case "category":
@@ -30,6 +30,13 @@ function ShopScreen({ store, first, second }: { store: Store; first: string; sec
       return <SearchScreen store={store} typed={address.searchParams.get("q") ?? ""} />;
     case "product":
       return <ProductPage key={second} store={store} id={second} />;
+    default:
+      return <Home store={store} />;
+  }
+}
+
+function ShopScreen({ store, first, second }: { store: Store; first: string; second: string }) {
+  switch (first) {
     case "basket":
       return <BasketScreen store={store} />;
     case "sign-in":
@@ -39,7 +46,7 @@ function ShopScreen({ store, first, second }: { store: Store; first: string; sec
     case "orders":
       return <OrderScreen store={store} id={second} />;
     default:
-      return <Home store={store} />;
+      return <CatalogScreen store={store} first={first} second={second} />;
   }
 }
 
@@ -50,6 +57,13 @@ function Screen({ store, onSaved }: Props) {
     return <Dashboard store={store} section={second} onSaved={onSaved} />;
   }
   return <ShopScreen store={store} first={first} second={second} />;
+}
+
+// Screens with their own full-page layout draw no basket bar over it.
+const HIDDEN_BASKET_BAR_SCREENS = new Set(["dashboard", "basket", "sign-in", "checkout", "orders"]);
+
+function showsBasketBar(first: string): boolean {
+  return !HIDDEN_BASKET_BAR_SCREENS.has(first);
 }
 
 export function App() {
@@ -70,11 +84,7 @@ export function App() {
   return (
     <>
       <Screen store={store.data} onSaved={store.replace} />
-      {first !== "dashboard" &&
-        first !== "basket" &&
-        first !== "sign-in" &&
-        first !== "checkout" &&
-        first !== "orders" && <BasketBar items={basketItems} />}
+      {showsBasketBar(first) && <BasketBar items={basketItems} />}
     </>
   );
 }

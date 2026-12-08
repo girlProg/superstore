@@ -161,7 +161,12 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description The dashboard's list of orders, for staff to act on. */
+    /**
+     * @description The dashboard's list of orders for staff to act on.
+     *
+     *     For a signed-in customer instead, their own past orders, including ones placed
+     *     before they signed in under the same phone number or email address.
+     */
     get: operations["orders_list"];
     put?: never;
     post?: never;
@@ -340,8 +345,6 @@ export interface components {
       missing_item_choice: components["schemas"]["MissingItemChoiceEnum"];
     };
     Address: {
-      /** Format: uuid */
-      readonly id: string;
       street_address: string;
       area: string;
       landmark?: string;
@@ -538,6 +541,13 @@ export interface components {
       readonly category: string;
       readonly out_of_stock: boolean;
     };
+    SavedAddress: {
+      /** Format: uuid */
+      readonly id: string;
+      street_address: string;
+      area: string;
+      landmark?: string;
+    };
     Session: {
       is_staff: boolean;
       is_signed_in: boolean;
@@ -599,7 +609,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Address"][];
+          "application/json": components["schemas"]["SavedAddress"][];
         };
       };
     };
@@ -613,9 +623,9 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["Address"];
-        "application/x-www-form-urlencoded": components["schemas"]["Address"];
-        "multipart/form-data": components["schemas"]["Address"];
+        "application/json": components["schemas"]["SavedAddress"];
+        "application/x-www-form-urlencoded": components["schemas"]["SavedAddress"];
+        "multipart/form-data": components["schemas"]["SavedAddress"];
       };
     };
     responses: {
@@ -624,7 +634,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Address"];
+          "application/json": components["schemas"]["SavedAddress"];
         };
       };
     };
