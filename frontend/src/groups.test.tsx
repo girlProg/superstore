@@ -6,12 +6,12 @@ import { openShop, SNACKS } from "./test-shop";
 
 const DAIRY = { id: "0199b000-0000-7000-8000-000000000010", name: "Dairy and eggs" };
 
-const EGGS: Group = {
+const EGGS: Group & { category: string } = {
   id: "0199b000-0000-7000-8000-000000000011",
   category: DAIRY.id,
   name: "Eggs",
 };
-const CHEESE: Group = {
+const CHEESE: Group & { category: string } = {
   id: "0199b000-0000-7000-8000-000000000012",
   category: DAIRY.id,
   name: "Cheese",
@@ -79,7 +79,7 @@ test("a product in a category but in no group still shows in that category", asy
 
   expect(await screen.findByRole("heading", { name: "Dairy and eggs" })).toBeVisible();
   expect(screen.getByRole("link", { name: /Parsley/ })).toBeVisible();
-  expect(screen.getByRole("link", { name: /Egg pack/ })).toBeVisible();
+  expect(await screen.findByRole("link", { name: /Egg pack/ })).toBeVisible();
 });
 
 test("a category with no groups shows one plain row, as before", async () => {

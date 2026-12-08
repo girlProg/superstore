@@ -14,11 +14,9 @@ class CategorySerializer(serializers.ModelSerializer[Category]):
 
 
 class GroupSerializer(serializers.ModelSerializer[Group]):
-    category = serializers.UUIDField(source="category_id", read_only=True)
-
     class Meta:
         model = Group
-        fields = ("id", "name", "category")
+        fields = ("id", "name")
 
 
 class ProductSerializer(serializers.ModelSerializer[Product]):

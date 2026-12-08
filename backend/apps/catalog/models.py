@@ -32,7 +32,7 @@ class Group(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     name = models.CharField(max_length=100)
-    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="groups")
+    category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="groups")
 
     class Meta:
         ordering = ("name",)

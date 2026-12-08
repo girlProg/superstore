@@ -50,7 +50,7 @@ interface Answers {
   store?: Store;
   categories?: Category[];
   products?: Product[];
-  groups?: Group[];
+  groups?: (Group & { category: string })[];
   similar?: Product[];
   session?: Session;
   refusal?: { status: number; body: unknown };
@@ -134,7 +134,6 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     ["/api/v1/store/", store],
     ["/api/v1/session/", answers.session ?? STAFF],
     ["/api/v1/categories/", answers.categories ?? [SNACKS]],
-    ["/api/v1/groups/", answers.groups ?? []],
     [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
   ]);
 
@@ -146,6 +145,13 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     if (detail !== undefined) return reply(detail);
     if (address === "/api/v1/products/" || address.startsWith("/api/v1/products/?")) {
       return list(address, products);
+    }
+    const groupsOf = /^\/api\/v1\/categories\/([^/]+)\/groups\/$/.exec(address);
+    if (groupsOf !== null) {
+      const groups = (answers.groups ?? [])
+        .filter((group) => group.category === groupsOf[1])
+        .map(({ id, name }) => ({ id, name }));
+      return reply(groups);
     }
     return reply({ detail: "Not found." }, 404);
   };

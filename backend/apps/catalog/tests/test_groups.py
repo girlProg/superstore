@@ -8,17 +8,16 @@ from apps.catalog.tests.factories import CategoryFactory, GroupFactory, ProductF
 pytestmark = pytest.mark.django_db
 
 
-def test_groups_list_every_group_with_its_category() -> None:
+def test_a_categorys_groups_list_on_its_own_address() -> None:
     dairy = CategoryFactory.create(name="Dairy and eggs")
     GroupFactory.create(name="Eggs", category=dairy)
     GroupFactory.create(name="Cheese", category=dairy)
 
-    response = APIClient().get("/api/v1/groups/")
+    response = APIClient().get(f"/api/v1/categories/{dairy.pk}/groups/")
 
     assert response.status_code == 200, response.content
     body = response.json()
     assert {group["name"] for group in body} == {"Eggs", "Cheese"}
-    assert next(group for group in body if group["name"] == "Eggs")["category"] == str(dairy.pk)
 
 
 def test_a_products_group_shows_on_the_shelf() -> None:

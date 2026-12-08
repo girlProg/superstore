@@ -37,15 +37,15 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/v1/groups/": {
+  "/api/v1/categories/{category_pk}/groups/": {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** @description Every group, inside every category: FR-18 puts them inside a category. */
-    get: operations["groups_list"];
+    /** @description A category's own groups (FR-18). */
+    get: operations["categories_groups_list"];
     put?: never;
     post?: never;
     delete?: never;
@@ -181,8 +181,6 @@ export interface components {
       /** Format: uuid */
       readonly id: string;
       name: string;
-      /** Format: uuid */
-      readonly category: string;
     };
     /**
      * @description * `red` - Red
@@ -309,11 +307,13 @@ export interface operations {
       };
     };
   };
-  groups_list: {
+  categories_groups_list: {
     parameters: {
       query?: never;
       header?: never;
-      path?: never;
+      path: {
+        category_pk: string;
+      };
       cookie?: never;
     };
     requestBody?: never;

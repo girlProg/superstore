@@ -30,11 +30,14 @@ class CategoryList(generics.ListAPIView[Category]):
 
 
 class GroupList(generics.ListAPIView[Group]):
-    """Every group, inside every category: FR-18 puts them inside a category."""
+    """A category's own groups (FR-18)."""
 
     permission_classes = (AllowAny,)
     serializer_class = GroupSerializer
-    queryset = Group.objects.all()
+    queryset = Group.objects.none()
+
+    def get_queryset(self) -> QuerySet[Group]:
+        return Group.objects.filter(category_id=self.kwargs["category_pk"])
 
 
 @extend_schema(parameters=[ShelfQuerySerializer])
