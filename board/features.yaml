@@ -25,7 +25,9 @@ questions:
     text: >-
       Reference pictures for our own staff dashboard. None exist yet. The owner gives them
       (kept outside the repository, as the four store pictures are), and no dashboard screen
-      is built before then.
+      is built before then. On 2026-12-08 the owner made an exception: the staff sections for
+      banners (FR-11), category pictures and order (FR-13), groups (FR-18) and product photos
+      (FR-17) are built in the dashboard's existing style without a reference picture.
     answered: true
 
 tickets:
@@ -140,7 +142,7 @@ tickets:
     title: Customer accounts
     module: accounts
     risk: high
-    status: draft
+    status: ready
     requirement: >-
       Customers sign in, keep a delivery address and see their past orders.
     test: >-
@@ -149,6 +151,10 @@ tickets:
       - "No passwords and no separate sign-up. A customer gives an email address or a phone number and receives a one-time code; the account exists from that first sign-in."
       - "Still to decide: the code's length, how long it lasts and how many tries it allows, and the SMS provider for phone codes. Email codes can go out through the mail the server already sends."
       - "When a customer signs in, the basket kept on their phone (FR-04) moves into the account."
+      - "Owner's decision 2026-12-08: the code has six digits, lasts ten minutes and dies after five wrong tries. Codes are rate limited per address or number. Only a hash of the code is stored. Signing in consumes the code and voids the other codes for that address or number."
+      - "Phone codes go by SMS through Termii (its DND route, called through its REST API with no SDK); email codes go through the mail the server already sends. Termii keys are settings; test without a live key until the owner says so."
+      - "An unknown address or number gets the same answer on screen as a known one, so the form cannot reveal who has an account."
+      - "A signed-in customer keeps one or more delivery addresses (area from FR-14's list once built) and sees their past orders. Orders placed before signing in with the same phone number or email join the account."
 
   - id: FR-04
     title: Basket
@@ -198,37 +204,49 @@ tickets:
     title: Shopper's list
     module: fulfilment
     risk: medium
-    status: draft
+    status: ready
     requirement: >-
       Staff pick each order from a list. When an item is missing, staff offer the customer a
       swap as a one-tap choice.
     test: >-
       Staff mark each item picked, and a swap offered to the customer is recorded with the
       customer's one-tap answer.
+    notes:
+      - "Needs FR-05 first. Staff see each paid or confirmed order as a pick list, mark each item picked or missing, and the order moves on when every item is marked."
+      - "A missing item follows the customer's missing-item choice from FR-04: Swap lets the shopper pick a similar product; Leave it out refunds it; Ask me first sends the customer an offer (the swap's name, photo and price) by email, and by SMS once FR-03's provider exists, answered with one tap on a private link."
+      - "Owner's decision 2026-12-08: when the customer does not answer an offer, the store's setting decides: how many minutes to wait (default 10) and what happens then (swap or refund, default refund). The customer may choose their own fallback for the order at checkout, which wins over the store's."
+      - "Every offer, answer and timeout is recorded against the order item."
 
   - id: FR-07
     title: Money settled
     module: payments
     risk: high
-    status: draft
+    status: ready
     requirement: >-
       The app works out refunds for missing items and the difference when a price has changed,
       and records what is owed for each order.
     test: >-
       For an order with one missing item and one changed price, the refund and the price
       difference match the amounts worked out by hand.
+    notes:
+      - "Needs FR-05 and FR-06 first. For each order the app works out the refund for missing items and the difference for swaps or changed prices, and records what is owed either way."
+      - "Owner's decision 2026-12-08: refunds go back the way the customer paid. A Paystack payment is refunded through Paystack's refund API; a bank-transfer payment is listed for staff to send back by hand, and staff mark it refunded."
+      - "A cheaper swap refunds the difference. What happens when a swap costs more is still to decide; until then the shopper offers only swaps at the same price or less."
 
   - id: FR-08
     title: Follow the order
     module: orders
     risk: medium
-    status: draft
+    status: ready
     requirement: >-
       One order record with a status, from basket to delivery, and a short order number that
       customers and staff can read out.
     test: >-
       An order moves through its statuses in order, and each order has a short number that
       is unique.
+    notes:
+      - "Needs FR-05 first. FR-05 creates the order and its short reference; this ticket adds the statuses after paid: picking, ready, out for delivery, delivered, and cancelled, moved by staff in the dashboard in that order only."
+      - "The customer's private order page shows the current status and when each step happened, and refreshes on its own while the order is open."
 
   - id: FR-09
     title: Staff dashboard
@@ -279,7 +297,7 @@ tickets:
     title: Promo banners on the home screen
     module: store
     risk: low
-    status: draft
+    status: ready
     questions:
       - Q1
     requirement: >-
@@ -293,12 +311,13 @@ tickets:
       - "Reference: the row of promo cards at the top of reference picture 01."
       - "Dates are in the store's local time. Banners show in the order staff set them."
       - "Its picture follows the live photo decision in Q1."
+      - "Q1 is answered (ADR 0003), so banner pictures live in Oracle Object Storage like product photos."
 
   - id: FR-12
     title: Price cuts with the old price struck through
     module: catalog
     risk: medium
-    status: draft
+    status: ready
     requirement: >-
       Staff set a cut price for a product, with a start and an end date. The shop shows the cut
       price, the old price struck through, and a percentage off badge.
@@ -316,7 +335,7 @@ tickets:
     title: Round category pictures in staff order
     module: catalog
     risk: low
-    status: draft
+    status: ready
     questions:
       - Q1
     requirement: >-
@@ -329,12 +348,13 @@ tickets:
       - "One picture per category. A category with no picture shows its name only, as in FR-02."
       - "Categories stay one flat list until FR-18 is built."
       - "Its pictures follow the live photo decision in Q1."
+      - "Q1 is answered (ADR 0003), so category pictures live in Oracle Object Storage like product photos."
 
   - id: FR-14
     title: Delivery fee and earliest time on the home screen
     module: store
     risk: medium
-    status: draft
+    status: ready
     requirement: >-
       The home screen shows the delivery fee and the earliest delivery time. Staff set the fee
       and the delivery times in the dashboard.
@@ -345,6 +365,10 @@ tickets:
       - "Arrives with checkout: needs FR-05 first."
       - "Reference: the strip at the top of reference picture 01 shows a fee and an earliest time. Only those two are built here; the in-store price line is not."
       - "The fee and the delivery times are store settings, added with this ticket in their own dashboard section."
+      - "Owner's decision 2026-12-08: the fee is set by delivery area. Staff list the areas the store delivers to (for example Wuse, Garki, Maitama), each with its own fee in naira, in the dashboard's delivery section."
+      - "At checkout the customer picks their area from that list instead of typing it, and the area's fee is added to the total on the server. An area not on the list cannot be ordered to."
+      - "The home screen shows the fee range (one fee, or from the lowest to the highest) and the earliest delivery slot, which is the first slot FR-05 offers."
+      - "Delivery times stay FR-05's one-hour slots within opening hours; staff may set how many hours ahead the first slot starts."
 
   - id: FR-15
     title: Similar items on the product page
@@ -368,7 +392,7 @@ tickets:
     title: Buy again row
     module: orders
     risk: medium
-    status: draft
+    status: ready
     requirement: >-
       A signed-in customer sees a Buy again row of products from their past orders, so they can
       add them to the basket again.
@@ -380,12 +404,13 @@ tickets:
       - "Reference: the Buy again row in reference picture 01."
       - "Only the signed-in customer's own past orders show, never another customer's."
       - "The row needs no staff work."
+      - "Set ready on 2026-12-08 so it starts as soon as FR-03 and FR-08 are built."
 
   - id: FR-17
     title: Several photos per product
     module: catalog
     risk: medium
-    status: draft
+    status: ready
     questions:
       - Q1
     requirement: >-
@@ -399,12 +424,13 @@ tickets:
       - "Reference: the row of dots under the photo in reference picture 04 shows how many photos there are, and the customer swipes between them."
       - "Its photos follow the live photo decision in Q1."
       - "The glossary's Product entry says one photo. The owner updates it when this is built; this ticket does not change the glossary."
+      - "Q1 is answered (ADR 0003). A product takes up to eight photos, and staff reorder them; the first is the main one used on cards."
 
   - id: FR-18
     title: Groups inside a category
     module: catalog
     risk: medium
-    status: draft
+    status: ready
     requirement: >-
       A category may hold groups, such as Eggs and Cheese inside Dairy and eggs, so the shop
       shows each group in its own row.
