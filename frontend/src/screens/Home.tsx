@@ -51,7 +51,7 @@ function CategoryIcon({ category }: { category: Category }) {
   return (
     <Link to={`/category/${category.id}`} className="category-icon">
       <span className="category-icon-photo">
-        <img src={category.photo} alt="" />
+        <img src={category.photo} alt="" role="img" />
       </span>
       <span className="category-icon-name">{category.name}</span>
     </Link>

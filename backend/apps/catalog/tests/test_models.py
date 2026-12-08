@@ -53,9 +53,9 @@ def test_two_categories_cannot_share_a_name_in_any_capitals() -> None:
 
 
 def test_categories_show_in_the_order_staff_set_then_by_name() -> None:
-    CategoryFactory.create(name="Zucchini", order=1)
-    CategoryFactory.create(name="Apples", order=2)
-    CategoryFactory.create(name="Bread", order=1)
+    CategoryFactory.create(name="Zucchini", position=1)
+    CategoryFactory.create(name="Apples", position=2)
+    CategoryFactory.create(name="Bread", position=1)
 
     assert list(Category.objects.values_list("name", flat=True)) == [
         "Bread",
@@ -68,7 +68,7 @@ def test_a_category_starts_with_no_photo_and_order_zero() -> None:
     category = CategoryFactory.create()
 
     assert category.photo.name == ""
-    assert category.order == 0
+    assert category.position == 0
 
 
 @pytest.mark.parametrize("price", [Decimal("0.00"), Decimal("-1.00")])

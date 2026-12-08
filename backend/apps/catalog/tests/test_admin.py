@@ -163,7 +163,7 @@ def test_staff_filter_the_list_by_stock_level(
 
 
 def test_a_categorys_order_changed_in_the_list_is_read_back(staff_client: Client) -> None:
-    category = CategoryFactory.create(order=1)
+    category = CategoryFactory.create(position=1)
     list_url = reverse("admin:catalog_category_changelist")
 
     response = staff_client.post(
@@ -172,20 +172,20 @@ def test_a_categorys_order_changed_in_the_list_is_read_back(staff_client: Client
             "form-TOTAL_FORMS": "1",
             "form-INITIAL_FORMS": "1",
             "form-0-id": str(category.id),
-            "form-0-order": "5",
+            "form-0-position": "5",
             "_save": "Save",
         },
     )
 
     assert response.status_code == 302
     category.refresh_from_db()
-    assert category.order == 5
+    assert category.position == 5
 
 
 def test_staff_add_a_category_with_a_photo(staff_client: Client, media_root: Path) -> None:
     response = staff_client.post(
         reverse("admin:catalog_category_add"),
-        {"name": "Dairy and eggs", "photo": a_photo(), "order": "1"},
+        {"name": "Dairy and eggs", "photo": a_photo(), "position": "1"},
     )
 
     assert response.status_code == 302

@@ -21,9 +21,9 @@ def media_root(settings: Settings, tmp_path: Path) -> Path:
 
 
 def test_the_shop_lists_categories_in_the_order_staff_set() -> None:
-    CategoryFactory.create(name="Zucchini", order=1)
-    CategoryFactory.create(name="Apples", order=2)
-    CategoryFactory.create(name="Bread", order=1)
+    CategoryFactory.create(name="Zucchini", position=1)
+    CategoryFactory.create(name="Apples", position=2)
+    CategoryFactory.create(name="Bread", position=1)
 
     response = APIClient().get("/api/v1/categories/")
 

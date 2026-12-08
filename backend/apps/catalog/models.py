@@ -11,12 +11,12 @@ class Category(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     name = models.CharField(max_length=100)
     photo = models.ImageField(upload_to="categories/", blank=True)
-    order = models.PositiveIntegerField(
+    position = models.PositiveIntegerField(
         default=0, help_text="Staff set the order categories show in. Lower shows first."
     )
 
     class Meta:
-        ordering = ("order", "name")
+        ordering = ("position", "name")
         verbose_name_plural = "categories"
         constraints: ClassVar = [
             models.UniqueConstraint(
