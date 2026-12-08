@@ -12,7 +12,8 @@ interface Settled {
   answer: PricingAnswer;
 }
 
-function toRequestItems(items: BasketItems): BasketItemInput[] {
+/** The shape both the basket and checkout send for an item: used by both. */
+export function toRequestItems(items: BasketItems): BasketItemInput[] {
   return Object.entries(items).map(([product, line]) => ({
     product,
     quantity: line.quantity,

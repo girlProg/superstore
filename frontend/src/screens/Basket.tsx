@@ -137,6 +137,11 @@ function BasketBody({ items }: { items: BasketItems }) {
         <span>Subtotal</span>
         <Price price={pricing.data.subtotal} />
       </p>
+      <div className="add-bar">
+        <Link className="main-button" to="/checkout">
+          Go to checkout
+        </Link>
+      </div>
     </>
   );
 }

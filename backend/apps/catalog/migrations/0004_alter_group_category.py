@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('catalog', '0002_group_product_group_and_more'),
+        ('catalog', '0003_group_product_group_and_more'),
     ]
 
     operations = [
