@@ -120,6 +120,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/categories/{category_pk}/groups/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description A category's own groups (FR-18). */
+    get: operations["categories_groups_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/checkout/": {
     parameters: {
       query?: never;
@@ -430,6 +447,11 @@ export interface components {
      * @enum {string}
      */
     FulfilmentEnum: "pay_now" | "confirm_first";
+    Group: {
+      /** Format: uuid */
+      readonly id: string;
+      name: string;
+    };
     /**
      * @description * `red` - Red
      *     * `green` - Green
@@ -539,6 +561,8 @@ export interface components {
       readonly photo: string | null;
       /** Format: uuid */
       readonly category: string;
+      /** Format: uuid */
+      readonly group: string | null;
       readonly out_of_stock: boolean;
       readonly cut_price: string | null;
       readonly percent_off: number | null;
@@ -768,6 +792,27 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Category"][];
+        };
+      };
+    };
+  };
+  categories_groups_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        category_pk: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Group"][];
         };
       };
     };

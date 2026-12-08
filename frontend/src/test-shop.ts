@@ -5,6 +5,7 @@ import { createElement } from "react";
 import type {
   Category,
   Fulfilment,
+  Group,
   MissingItemChoice,
   Order,
   OfferedSlot,
@@ -30,6 +31,7 @@ export const PUFFS: Product = {
   price: "1700.50",
   photo: null,
   category: SNACKS.id,
+  group: null,
   out_of_stock: false,
   cut_price: null,
   percent_off: null,
@@ -82,6 +84,7 @@ interface Answers {
   store?: Store;
   categories?: Category[];
   products?: Product[];
+  groups?: (Group & { category: string })[];
   // The code a customer is sent, checked by the sign-in screen's own mock.
   code?: string;
   similar?: Product[];
@@ -365,6 +368,24 @@ function fixedAnswers(store: unknown, answers: Answers): Map<string, unknown> {
   ]);
 }
 
+function groupsAnswer(
+  address: string,
+  groups: (Group & { category: string })[],
+): Promise<Response> | undefined {
+  const match = /^\/api\/v1\/categories\/([^/]+)\/groups\/$/.exec(address);
+  if (match === null) return undefined;
+  return reply(
+    groups.filter((group) => group.category === match[1]).map(({ id, name }) => ({ id, name })),
+  );
+}
+
+function orderAnswer(address: string, orders: Map<string, Order>): Promise<Response> | undefined {
+  const match = /^\/api\/v1\/orders\/([^/]+)\/$/.exec(address);
+  if (match === null) return undefined;
+  const order = orders.get(match[1] ?? "");
+  return order === undefined ? reply({ detail: "Not found." }, 404) : reply(order);
+}
+
 export function openShop(at: string, answers: Answers = {}): Sent[] {
   const sent: Sent[] = [];
   const store = answers.store ?? STORE;
@@ -384,11 +405,10 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     if (address === "/api/v1/products/" || address.startsWith("/api/v1/products/?")) {
       return list(address, products);
     }
-    const orderMatch = /^\/api\/v1\/orders\/([^/]+)\/$/.exec(address);
-    if (orderMatch !== null) {
-      const order = orders.get(orderMatch[1] ?? "");
-      return order === undefined ? reply({ detail: "Not found." }, 404) : reply(order);
-    }
+    const groups = groupsAnswer(address, answers.groups ?? []);
+    if (groups !== undefined) return groups;
+    const order = orderAnswer(address, orders);
+    if (order !== undefined) return order;
     return reply({ detail: "Not found." }, 404);
   };
 

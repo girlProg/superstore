@@ -334,6 +334,37 @@ h1 {
   width: 128px;
 }
 
+/* FR-18: groups inside a category, each in its own bordered box, scrolling sideways. */
+.group-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 12px 16px 0;
+  scrollbar-width: none;
+}
+
+.group-box {
+  flex: none;
+  width: 268px;
+  padding: 14px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.group-box h3 {
+  padding: 0 14px 10px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.group-box .row {
+  padding: 0 14px;
+}
+
+.group-box .row li {
+  width: 108px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

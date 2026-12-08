@@ -3,7 +3,7 @@ from typing import ClassVar
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.catalog.models import Category, Product
+from apps.catalog.models import Category, Group, Product
 from apps.pictures import small_copy_url
 
 
@@ -21,6 +21,12 @@ class CategorySerializer(serializers.ModelSerializer[Category]):
         return small_copy_url(category.photo, self.context["photo_edge"])
 
 
+class GroupSerializer(serializers.ModelSerializer[Group]):
+    class Meta:
+        model = Group
+        fields = ("id", "name")
+
+
 class ProductSerializer(serializers.ModelSerializer[Product]):
     """A product as anyone may see it: whether it is out of stock, never how many there are.
 
@@ -28,6 +34,7 @@ class ProductSerializer(serializers.ModelSerializer[Product]):
     """
 
     category = serializers.UUIDField(source="category_id", read_only=True)
+    group = serializers.UUIDField(source="group_id", read_only=True, allow_null=True)
     photo = serializers.SerializerMethodField()
     out_of_stock = serializers.BooleanField(read_only=True)
     cut_price = serializers.SerializerMethodField()
@@ -42,6 +49,7 @@ class ProductSerializer(serializers.ModelSerializer[Product]):
             "price",
             "photo",
             "category",
+            "group",
             "out_of_stock",
             "cut_price",
             "percent_off",

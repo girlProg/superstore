@@ -35,6 +35,28 @@ class Category(models.Model):
         return self.name
 
 
+class Group(models.Model):
+    """A group inside one category, such as Eggs or Cheese inside Dairy and eggs (FR-18)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    name = models.CharField(max_length=100)
+    category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="groups")
+
+    class Meta:
+        ordering = ("name",)
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                Lower("name"),
+                "category",
+                name="catalog_group_name_unique_in_category",
+                violation_error_message="A group with this name already exists in this category.",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.category.name})"
+
+
 class Product(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     name = models.CharField(max_length=200)
@@ -47,6 +69,14 @@ class Product(models.Model):
     )
     photo = models.ImageField(upload_to="products/", blank=True)
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
+    group = models.ForeignKey(
+        Group,
+        on_delete=models.PROTECT,
+        related_name="products",
+        null=True,
+        blank=True,
+        help_text="The group inside the category this product shows in, if any.",
+    )
     stock_level = models.PositiveIntegerField(default=0, help_text="How many are on the shelf.")
     cut_price = models.DecimalField(
         "cut price (₦)",
@@ -87,6 +117,9 @@ class Product(models.Model):
 
     def clean(self) -> None:
         super().clean()
+        if self.group is not None and self.group.category_id != self.category_id:
+            message = "The group must be inside this product's own category."
+            raise ValidationError({"group": message})
         cut_fields = (self.cut_price, self.cut_starts, self.cut_ends)
         if any(value is not None for value in cut_fields) and not all(
             value is not None for value in cut_fields
