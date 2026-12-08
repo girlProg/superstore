@@ -73,10 +73,10 @@ interface Answers {
   store?: Store;
   categories?: Category[];
   products?: Product[];
+  banners?: Banner[];
   // A product's own page lists every photo it has; a test that cares about more
   // than the main one gives them here, keyed by the product's id.
   photos?: Record<string, string[]>;
-  banners?: Banner[];
   // A product's own extra photos in the dashboard, keyed by the product's id.
   extraPhotos?: Record<string, ProductPhoto[]>;
   similar?: Product[];
@@ -322,23 +322,6 @@ function checkoutResponse(
   return reply(order, 201);
 }
 
-function fixedAnswers(store: Store, answers: Answers): Map<string, unknown> {
-  return new Map<string, unknown>([
-    ["/api/v1/store/", store],
-    ["/api/v1/session/", answers.session ?? STAFF],
-    ["/api/v1/categories/", answers.categories ?? [SNACKS]],
-    [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
-    ["/api/v1/delivery-slots/", { slots: answers.slots ?? defaultSlots() }],
-  ]);
-}
-
-function orderRead(address: string, orders: Map<string, Order>): Promise<Response> | null {
-  const orderMatch = /^\/api\/v1\/orders\/([^/]+)\/$/.exec(address);
-  if (orderMatch === null) return null;
-  const order = orders.get(orderMatch[1] ?? "");
-  return order === undefined ? reply({ detail: "Not found." }, 404) : reply(order);
-}
-
 function managedRead(
   address: string,
   banners: Banner[],
@@ -355,10 +338,6 @@ function noContent(): Promise<Response> {
   return Promise.resolve(new Response(null, { status: 204 }));
 }
 
-function formBody(init?: RequestInit): FormData | null {
-  return init?.body instanceof FormData ? init.body : null;
-}
-
 function textOf(form: FormData, key: string): string {
   const value = form.get(key);
   return typeof value === "string" ? value : "";
@@ -369,37 +348,44 @@ function pictureOf(form: FormData, previous: string): string {
   return file instanceof File ? `/media/generated/${file.name}` : previous;
 }
 
+function bannerOf(id: string, form: FormData, previous: string): Banner {
+  return {
+    id,
+    picture: pictureOf(form, previous),
+    words: textOf(form, "words"),
+    starts: textOf(form, "starts"),
+    ends: textOf(form, "ends"),
+    position: Number(textOf(form, "position")),
+  };
+}
+
+function formBody(init: RequestInit): FormData | null {
+  return init.body instanceof FormData ? init.body : null;
+}
+
+let bannerSeq = 0;
+
 interface BannerShop {
   banners: Banner[];
   sent: Sent[];
   answers: Answers;
 }
 
-function bannerOf(id: string, form: FormData, previous: Banner | null): Banner {
-  const base = previous ?? { id, picture: "", words: "", starts: "", ends: "", position: 0 };
-  return {
-    id,
-    picture: pictureOf(form, base.picture),
-    words: textOf(form, "words"),
-    starts: textOf(form, "starts"),
-    ends: textOf(form, "ends"),
-    position: Number(textOf(form, "position") || String(base.position)),
-  };
-}
-
-let bannerSeq = 0;
-
-function bannerCreated(address: string, init: RequestInit, shop: BannerShop): Promise<Response> {
+function bannerCreated(
+  address: string,
+  init: RequestInit,
+  shop: BannerShop,
+): Promise<Response> | null {
   const form = formBody(init);
-  shop.sent.push({ address, token: new Headers(init.headers).get("X-CSRFToken"), body: form });
+  if (address !== "/api/v1/banners/" || init.method !== "POST" || form === null) return null;
+  const headers = new Headers(init.headers);
+  shop.sent.push({ address, token: headers.get("X-CSRFToken"), body: form });
   const { refusal } = shop.answers;
   if (refusal) return reply(refusal.body, refusal.status);
-  if (form === null) return reply({ detail: "Bad request." }, 400);
   bannerSeq += 1;
-  const id = `0199b000-0000-7000-9100-${String(bannerSeq).padStart(12, "0")}`;
-  const banner = bannerOf(id, form, null);
-  shop.banners.push(banner);
-  return reply(banner, 201);
+  const id = `0199b000-0000-7000-a000-${String(bannerSeq).padStart(12, "0")}`;
+  shop.banners.push(bannerOf(id, form, ""));
+  return reply(shop.banners[shop.banners.length - 1], 201);
 }
 
 function bannerDeleted(
@@ -416,46 +402,47 @@ function bannerDeleted(
 function bannerPatched(
   index: number,
   id: string,
-  address: string,
   init: RequestInit,
   shop: BannerShop,
-): Promise<Response> {
+): Promise<Response> | null {
   const form = formBody(init);
-  shop.sent.push({ address, token: new Headers(init.headers).get("X-CSRFToken"), body: form });
+  if (init.method !== "PATCH" || form === null) return null;
+  const headers = new Headers(init.headers);
+  const address = `/api/v1/banners/${id}/`;
+  shop.sent.push({ address, token: headers.get("X-CSRFToken"), body: form });
   const { refusal } = shop.answers;
   if (refusal) return reply(refusal.body, refusal.status);
-  if (form === null) return reply({ detail: "Bad request." }, 400);
-  const updated = bannerOf(id, form, shop.banners[index] ?? null);
+  const updated = bannerOf(id, form, shop.banners[index]?.picture ?? "");
   shop.banners[index] = updated;
   return reply(updated);
 }
 
 function bannerChanged(
   match: RegExpExecArray,
-  address: string,
   init: RequestInit,
   shop: BannerShop,
 ): Promise<Response> | null {
   const id = match[1] ?? "";
-  const index = shop.banners.findIndex((banner) => banner.id === id);
-  if (index === -1) return null;
-  const token = new Headers(init.headers).get("X-CSRFToken");
-  if (init.method === "DELETE") return bannerDeleted(index, address, token, shop);
-  if (init.method === "PATCH") return bannerPatched(index, id, address, init, shop);
-  return null;
+  const index = shop.banners.findIndex((each) => each.id === id);
+  if (index === -1) return reply({ detail: "Not found." }, 404);
+  if (init.method === "DELETE") {
+    const token = new Headers(init.headers).get("X-CSRFToken");
+    return bannerDeleted(index, match[0], token, shop);
+  }
+  return bannerPatched(index, id, init, shop);
 }
 
+// Staff create, edit and delete banners from the dashboard (FR-11); kept in `shop.banners`,
+// which the test's own answer seeded, so a later read sees what was just written.
 function bannerResponse(
   address: string,
-  init: RequestInit | undefined,
+  init: RequestInit,
   shop: BannerShop,
 ): Promise<Response> | null {
-  if (init === undefined) return null;
-  if (address === "/api/v1/banners/" && init.method === "POST") {
-    return bannerCreated(address, init, shop);
-  }
+  const created = bannerCreated(address, init, shop);
+  if (created !== null) return created;
   const match = /^\/api\/v1\/banners\/([^/]+)\/$/.exec(address);
-  return match === null ? null : bannerChanged(match, address, init, shop);
+  return match === null ? null : bannerChanged(match, init, shop);
 }
 
 interface PhotoShop {
@@ -583,22 +570,14 @@ function photoResponse(
   );
 }
 
-function postedAddress(
-  address: string,
-  init: RequestInit | undefined,
-  shop: { products: Product[]; answers: Answers; orders: Map<string, Order>; sent: Sent[] },
-): Promise<Response> | null {
-  if (isBasketPost(address, init)) {
-    const body = jsonBody(init);
-    shop.sent.push({ address, token: null, body });
-    return basket(body, shop.products);
-  }
-  if (address === "/api/v1/checkout/" && init?.method === "POST") {
-    const body = jsonBody(init);
-    shop.sent.push({ address, token: null, body });
-    return checkoutResponse(body, shop.products, shop.answers, shop.orders);
-  }
-  return null;
+function fixedAnswers(store: Store, answers: Answers): Map<string, unknown> {
+  return new Map<string, unknown>([
+    ["/api/v1/store/", store],
+    ["/api/v1/session/", answers.session ?? STAFF],
+    ["/api/v1/categories/", answers.categories ?? [SNACKS]],
+    [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
+    ["/api/v1/delivery-slots/", { slots: answers.slots ?? defaultSlots() }],
+  ]);
 }
 
 export function openShop(at: string, answers: Answers = {}): Sent[] {
@@ -608,11 +587,17 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
 
   const orders = new Map<string, Order>();
   if (answers.order !== undefined) orders.set(answers.order.id, answers.order);
-
   const banners = [...(answers.banners ?? [])];
   const photos: Record<string, ProductPhoto[]> = { ...(answers.extraPhotos ?? {}) };
 
   const fixed = fixedAnswers(store, answers);
+
+  const orderRead = (address: string): Promise<Response> | null => {
+    const match = /^\/api\/v1\/orders\/([^/]+)\/$/.exec(address);
+    if (match === null) return null;
+    const order = orders.get(match[1] ?? "");
+    return order === undefined ? reply({ detail: "Not found." }, 404) : reply(order);
+  };
 
   const photosOf = (product: Product): string[] =>
     answers.photos?.[product.id] ?? (product.photo === null ? [] : [product.photo]);
@@ -630,18 +615,32 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     if (address === "/api/v1/products/" || address.startsWith("/api/v1/products/?")) {
       return list(address, products, photosOf);
     }
-    return orderRead(address, orders) ?? reply({ detail: "Not found." }, 404);
+    return orderRead(address) ?? reply({ detail: "Not found." }, 404);
+  };
+
+  const posted = (address: string, init?: RequestInit): Promise<Response> | null => {
+    if (isBasketPost(address, init)) {
+      const body = jsonBody(init);
+      sent.push({ address, token: null, body });
+      return basket(body, products);
+    }
+    if (address === "/api/v1/checkout/" && init?.method === "POST") {
+      const body = jsonBody(init);
+      sent.push({ address, token: null, body });
+      return checkoutResponse(body, products, answers, orders);
+    }
+    if (init === undefined) return null;
+    return (
+      bannerResponse(address, init, { banners, sent, answers }) ??
+      photoResponse(address, init, { photos, sent, answers })
+    );
   };
 
   vi.stubGlobal("fetch", (address: string, init?: RequestInit) => {
     // What a browser's fetch does when the connection is lost.
     if (address === answers.unreachable) return Promise.reject(new TypeError("Failed to fetch"));
-    const posted = postedAddress(address, init, { products, answers, orders, sent });
-    if (posted !== null) return posted;
-    const banner = bannerResponse(address, init, { banners, sent, answers });
-    if (banner !== null) return banner;
-    const photo = photoResponse(address, init, { photos, sent, answers });
-    if (photo !== null) return photo;
+    const answered = posted(address, init);
+    if (answered !== null) return answered;
     if (init?.method !== "PATCH") return read(address);
     return patchResponse(address, init, store, answers, sent);
   });
