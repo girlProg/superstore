@@ -88,18 +88,29 @@ def open_category(page: Page, name: str) -> None:
 
 
 def line_through(locator: Locator) -> bool:
+    # text-decoration-line is not an inherited CSS property, so an ancestor can draw the
+    # line through a piece of text whose own computed style still reads "none"; walk up
+    # to the element that actually carries the style.
     return locator.first.evaluate(
-        "element => getComputedStyle(element).textDecorationLine.includes('line-through')"
+        """element => {
+            for (let node = element; node; node = node.parentElement) {
+                if (getComputedStyle(node).textDecorationLine.includes('line-through')) {
+                    return true;
+                }
+            }
+            return false;
+        }"""
     )
 
 
 def test_a_product_with_an_active_cut_shows_the_cut_price_old_price_struck_through_and_a_badge(
     page: Page,
 ) -> None:
-    puffs = add("Snacks", "Cheese puffs", price=Decimal("1000.00"))
+    # Kept under 1,000: FR-02's price shows thousands grouped with a comma.
+    puffs = add("Snacks", "Cheese puffs", price=Decimal("800.00"))
     cut(
         puffs,
-        Decimal("750.00"),
+        Decimal("600.00"),
         starts=today() - timedelta(days=1),
         ends=today() + timedelta(days=1),
     )
@@ -107,36 +118,36 @@ def test_a_product_with_an_active_cut_shows_the_cut_price_old_price_struck_throu
     open_category(page, "Snacks")
 
     tile = card(page, "Cheese puffs")
-    expect(tile).to_contain_text("750")
-    expect(tile).to_contain_text("1000")
+    expect(tile).to_contain_text("600")
+    expect(tile).to_contain_text("800")
     expect(tile).to_contain_text(re.compile(r"25\s*%"))
-    assert line_through(tile.get_by_text("1000", exact=False))
+    assert line_through(tile.get_by_text("800", exact=False))
 
     tile.tap()
 
     expect(page.get_by_role("heading", name="Cheese puffs")).to_be_visible()
     body = page.locator("body")
-    expect(body).to_contain_text("750")
+    expect(body).to_contain_text("600")
     expect(body).to_contain_text(re.compile(r"25\s*%"))
-    assert line_through(page.get_by_text("1000", exact=False))
+    assert line_through(page.get_by_text("800", exact=False))
 
 
 def test_a_product_with_no_active_cut_shows_its_price_plainly(page: Page) -> None:
-    add("Snacks", "Cheese puffs", price=Decimal("1000.00"))
+    add("Snacks", "Cheese puffs", price=Decimal("800.00"))
 
     open_category(page, "Snacks")
 
     tile = card(page, "Cheese puffs")
-    expect(tile).to_contain_text("1000")
+    expect(tile).to_contain_text("800")
     expect(tile).not_to_contain_text("%")
-    assert not line_through(tile.get_by_text("1000", exact=False))
+    assert not line_through(tile.get_by_text("800", exact=False))
 
 
 def test_a_cut_outside_its_dates_shows_the_normal_price_only(page: Page) -> None:
-    puffs = add("Snacks", "Cheese puffs", price=Decimal("1000.00"))
+    puffs = add("Snacks", "Cheese puffs", price=Decimal("800.00"))
     cut(
         puffs,
-        Decimal("750.00"),
+        Decimal("600.00"),
         starts=today() + timedelta(days=2),
         ends=today() + timedelta(days=5),
     )
@@ -144,6 +155,6 @@ def test_a_cut_outside_its_dates_shows_the_normal_price_only(page: Page) -> None
     open_category(page, "Snacks")
 
     tile = card(page, "Cheese puffs")
-    expect(tile).to_contain_text("1000")
-    expect(tile).not_to_contain_text("750")
+    expect(tile).to_contain_text("800")
+    expect(tile).not_to_contain_text("600")
     expect(tile).not_to_contain_text("%")
