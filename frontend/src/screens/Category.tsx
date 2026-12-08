@@ -16,7 +16,7 @@ function CategoryShelf({ id }: { id: string }) {
     return <p className="notice">This category is not on the shelf.</p>;
   }
   if (category === undefined || products.state !== "ready") {
-    return <Notice answers={[categories, products]} />;
+    return <Notice answers={[categories, products]} kind="grid" />;
   }
   return (
     <>

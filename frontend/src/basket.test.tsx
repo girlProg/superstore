@@ -38,21 +38,17 @@ function row(name: string): HTMLElement {
   return match;
 }
 
-test("the plus on a card adds the product and becomes a stepper", async () => {
+test("the plus on a card adds the product and shows the count instead", async () => {
   openShop("/");
 
-  fireEvent.click(await screen.findByRole("button", { name: "Add Cheese puffs" }));
-  expect(screen.getByLabelText("Quantity of Cheese puffs")).toHaveTextContent("1");
+  const add = await screen.findByRole("button", { name: "Add Cheese puffs" });
+  expect(add).toHaveTextContent("+");
 
-  fireEvent.click(screen.getByRole("button", { name: "Add Cheese puffs" }));
-  expect(screen.getByLabelText("Quantity of Cheese puffs")).toHaveTextContent("2");
+  fireEvent.click(add);
+  expect(add).toHaveTextContent("1");
 
-  fireEvent.click(screen.getByRole("button", { name: "Remove one Cheese puffs" }));
-  expect(screen.getByLabelText("Quantity of Cheese puffs")).toHaveTextContent("1");
-
-  fireEvent.click(screen.getByRole("button", { name: "Remove one Cheese puffs" }));
-  expect(screen.queryByLabelText("Quantity of Cheese puffs")).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Add Cheese puffs" })).toBeVisible();
+  fireEvent.click(add);
+  expect(add).toHaveTextContent("2");
 });
 
 test("an out-of-stock product has no add button", async () => {
@@ -66,11 +62,12 @@ test("the basket button is hidden until something is added, then shows the count
   openShop("/");
 
   expect(await screen.findByRole("link", { name: /Cheese puffs/ })).toBeVisible();
-  expect(screen.queryByRole("link", { name: /^Basket/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /View basket/ })).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Add Cheese puffs" }));
 
-  expect(await screen.findByRole("link", { name: /^Basket\D*1/ })).toBeVisible();
+  const basketLink = await screen.findByRole("link", { name: /View basket/ });
+  expect(basketLink.querySelector(".basket-count")).toHaveTextContent("1");
 });
 
 test("the product page's quantity control adds the chosen amount, once, at the foot", async () => {
@@ -89,7 +86,7 @@ test("the product page's quantity control adds the chosen amount, once, at the f
   fireEvent.click(addToBasket);
   expect(screen.getByLabelText("Quantity")).toHaveTextContent("1");
 
-  fireEvent.click(screen.getByRole("link", { name: /^Basket/ }));
+  fireEvent.click(screen.getByRole("link", { name: /View basket/ }));
 
   expect(await screen.findByRole("heading", { name: "Basket" })).toBeVisible();
   expect(await screen.findByLabelText(`Quantity of ${PUFFS.name}`)).toHaveTextContent("2");
@@ -108,7 +105,9 @@ test("the basket screen lists each item, its price and the subtotal from the she
   fireEvent.click(await screen.findByRole("button", { name: "Add Cheese puffs" }));
   fireEvent.click(screen.getByRole("button", { name: "Add Chin chin" }));
 
-  fireEvent.click(screen.getByRole("link", { name: /^Basket\D*2/ }));
+  const basketLink = await screen.findByRole("link", { name: /View basket/ });
+  expect(basketLink.querySelector(".basket-count")).toHaveTextContent("2");
+  fireEvent.click(basketLink);
 
   expect(await screen.findByRole("heading", { name: "Basket" })).toBeVisible();
   await waitFor(() => {
@@ -125,7 +124,7 @@ test("the basket screen lists each item, its price and the subtotal from the she
 test("minus at one becomes a bin that removes the item", async () => {
   openShop("/", { products: [PUFFS] });
   fireEvent.click(await screen.findByRole("button", { name: "Add Cheese puffs" }));
-  fireEvent.click(screen.getByRole("link", { name: /^Basket/ }));
+  fireEvent.click(screen.getByRole("link", { name: /View basket/ }));
   await screen.findByRole("heading", { name: "Basket" });
 
   expect(await screen.findByRole("button", { name: "Remove Cheese puffs" })).toBeVisible();
@@ -139,7 +138,7 @@ test("minus at one becomes a bin that removes the item", async () => {
 test("a missing-item choice offers the three choices and keeps the one picked", async () => {
   openShop("/", { products: [PUFFS] });
   fireEvent.click(await screen.findByRole("button", { name: "Add Cheese puffs" }));
-  fireEvent.click(screen.getByRole("link", { name: /^Basket/ }));
+  fireEvent.click(screen.getByRole("link", { name: /View basket/ }));
   await screen.findByRole("heading", { name: "Basket" });
 
   fireEvent.click(await screen.findByText("Swap for something similar"));
@@ -152,7 +151,7 @@ test("a missing-item choice offers the three choices and keeps the one picked", 
 test("Add items goes back to the shop without losing the basket", async () => {
   openShop("/", { products: [PUFFS] });
   fireEvent.click(await screen.findByRole("button", { name: "Add Cheese puffs" }));
-  fireEvent.click(screen.getByRole("link", { name: /^Basket/ }));
+  fireEvent.click(screen.getByRole("link", { name: /View basket/ }));
   await screen.findByRole("heading", { name: "Basket" });
 
   fireEvent.click(await screen.findByRole("link", { name: "Add items" }));
@@ -160,7 +159,7 @@ test("Add items goes back to the shop without losing the basket", async () => {
   await waitFor(() => {
     expect(window.location.pathname).toBe("/");
   });
-  expect(screen.getByLabelText("Quantity of Cheese puffs")).toHaveTextContent("1");
+  expect(screen.getByRole("button", { name: "Add Cheese puffs" })).toHaveTextContent("1");
 });
 
 test("an empty basket invites the shopper back to the shop", async () => {
@@ -175,7 +174,7 @@ test("a basket that cannot reach the server for prices blames the connection", a
   openShop("/", { products: [PUFFS], unreachable: "/api/v1/basket/" });
   fireEvent.click(await screen.findByRole("button", { name: "Add Cheese puffs" }));
 
-  fireEvent.click(screen.getByRole("link", { name: /^Basket/ }));
+  fireEvent.click(screen.getByRole("link", { name: /View basket/ }));
 
   expect(await screen.findByText(/This could not be loaded/)).toBeVisible();
 });
@@ -183,15 +182,16 @@ test("a basket that cannot reach the server for prices blames the connection", a
 test("the floating basket button is hidden on the dashboard and the basket screen", async () => {
   openShop("/");
   fireEvent.click(await screen.findByRole("button", { name: "Add Cheese puffs" }));
-  expect(await screen.findByRole("link", { name: /^Basket\D*1/ })).toBeVisible();
+  const basketLink = await screen.findByRole("link", { name: /View basket/ });
+  expect(basketLink.querySelector(".basket-count")).toHaveTextContent("1");
 
-  fireEvent.click(screen.getByRole("link", { name: /^Basket/ }));
+  fireEvent.click(basketLink);
   await screen.findByRole("heading", { name: "Basket" });
-  expect(screen.queryByRole("link", { name: /^Basket/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /View basket/ })).not.toBeInTheDocument();
 
   window.history.pushState(null, "", "/dashboard");
   window.dispatchEvent(new PopStateEvent("popstate"));
 
   expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeVisible();
-  expect(screen.queryByRole("link", { name: /^Basket/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /View basket/ })).not.toBeInTheDocument();
 });

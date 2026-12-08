@@ -1,8 +1,7 @@
 import type { Product } from "../api/types";
-import { addQuantity, removeOne, useBasketItems } from "../basket/store";
+import { addQuantity, useBasketItems } from "../basket/store";
 import { Link } from "./Link";
 import { Price } from "./Price";
-import { QuantityControl } from "./QuantityControl";
 
 function CardAdd({ product }: { product: Product }) {
   const items = useBasketItems();
@@ -10,29 +9,16 @@ function CardAdd({ product }: { product: Product }) {
   if (product.out_of_stock) return null;
   return (
     <span className="card-photo-overlay">
-      {line === undefined ? (
-        <button
-          type="button"
-          className="round plus"
-          aria-label={`Add ${product.name}`}
-          onClick={() => {
-            addQuantity(product.id, 1);
-          }}
-        >
-          <span aria-hidden="true">+</span>
-        </button>
-      ) : (
-        <QuantityControl
-          name={product.name}
-          quantity={line.quantity}
-          onAdd={() => {
-            addQuantity(product.id, 1);
-          }}
-          onRemoveOne={() => {
-            removeOne(product.id);
-          }}
-        />
-      )}
+      <button
+        type="button"
+        className="round plus"
+        aria-label={`Add ${product.name}`}
+        onClick={() => {
+          addQuantity(product.id, 1);
+        }}
+      >
+        <span aria-hidden="true">{line === undefined ? "+" : line.quantity}</span>
+      </button>
     </span>
   );
 }

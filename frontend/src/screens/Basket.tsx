@@ -121,7 +121,7 @@ function BasketBody({ items }: { items: BasketItems }) {
     );
   }
   if (pricing.state !== "ready") {
-    return <Notice answers={[pricing]} />;
+    return <Notice answers={[pricing]} kind="basket" />;
   }
   return (
     <>

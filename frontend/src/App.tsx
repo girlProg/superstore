@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import type { Store } from "./api/types";
 import { useRead } from "./api/useRead";
-import { basketCount, useBasketItems } from "./basket/store";
+import { useBasketItems } from "./basket/store";
 import { BasketBar } from "./components/BasketBar";
 import { Notice } from "./components/Notice";
 import { Dashboard } from "./dashboard/Dashboard";
@@ -61,9 +61,7 @@ export function App() {
   return (
     <>
       <Screen store={store.data} onSaved={store.replace} />
-      {first !== "dashboard" && first !== "basket" && (
-        <BasketBar count={basketCount(basketItems)} />
-      )}
+      {first !== "dashboard" && first !== "basket" && <BasketBar items={basketItems} />}
     </>
   );
 }

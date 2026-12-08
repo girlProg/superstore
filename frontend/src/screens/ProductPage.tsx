@@ -96,7 +96,7 @@ function Details({ id }: { id: string }) {
     return <p className="notice">This product is not on the shelf.</p>;
   }
   if (product.state !== "ready") {
-    return <Notice answers={[product]} />;
+    return <Notice answers={[product]} kind="product" />;
   }
   return (
     <>
