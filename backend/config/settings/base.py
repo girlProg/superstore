@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.catalog",
     "apps.store",
+    "apps.checkout",
 ]
 
 MIDDLEWARE = [
@@ -87,6 +88,16 @@ MEDIA_ROOT = BASE_DIR / "media"
 REDIS_URL = env.str("REDIS_URL")
 CELERY_BROKER_URL = REDIS_URL
 CELERY_TIMEZONE = TIME_ZONE
+
+# Paystack's REST API, called directly with no SDK. Test keys only; a live key waits
+# until the owner says so, so an unset key defaults to one of Paystack's own test keys
+# rather than stopping every environment that has not been given one yet.
+PAYSTACK_SECRET_KEY = env.str(
+    "PAYSTACK_SECRET_KEY", default="sk_test_generated-placeholder-not-a-real-key"
+)
+PAYSTACK_PUBLIC_KEY = env.str(
+    "PAYSTACK_PUBLIC_KEY", default="pk_test_generated-placeholder-not-a-real-key"
+)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],

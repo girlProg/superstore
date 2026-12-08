@@ -27,6 +27,10 @@ class StoreSettings(models.Model):
     )
     # {day: {"opens": "HH:MM", "closes": "HH:MM"}} for all of DAYS; null until staff set it.
     opening_hours = models.JSONField(null=True, blank=True)
+    # Where a customer who pays by bank transfer sends the money. Blank until staff set it.
+    bank_name = models.CharField(max_length=100, blank=True)
+    bank_account_name = models.CharField(max_length=100, blank=True)
+    bank_account_number = models.CharField(max_length=20, blank=True)
     similar_products = models.PositiveSmallIntegerField(
         default=8,
         validators=[MinValueValidator(1), MaxValueValidator(SIMILAR_PRODUCTS_MOST)],

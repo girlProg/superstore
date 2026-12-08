@@ -19,6 +19,12 @@ class LookSerializer(serializers.Serializer[StoreSettings]):
     header = serializers.ChoiceField(choices=HeaderColour.choices, source="header_colour")
 
 
+class BankTransferSerializer(serializers.Serializer[StoreSettings]):
+    bank = serializers.CharField(source="bank_name", allow_blank=True)
+    account_name = serializers.CharField(source="bank_account_name", allow_blank=True)
+    account_number = serializers.CharField(source="bank_account_number", allow_blank=True)
+
+
 class DaySerializer(serializers.Serializer[Any]):
     opens = serializers.TimeField(format="%H:%M")
     closes = serializers.TimeField(format="%H:%M")
@@ -45,6 +51,7 @@ class StoreSerializer(serializers.ModelSerializer[StoreSettings]):
     logo = LogoField(allow_null=True, required=False)
     look = LookSerializer(source="*", required=False)
     opening_hours = WeekSerializer(allow_null=True, required=False)
+    bank_transfer = BankTransferSerializer(source="*", required=False)
 
     class Meta:
         model = StoreSettings
@@ -54,6 +61,7 @@ class StoreSerializer(serializers.ModelSerializer[StoreSettings]):
             "logo",
             "look",
             "opening_hours",
+            "bank_transfer",
             "similar_products",
         ]
 
