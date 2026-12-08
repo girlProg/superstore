@@ -2,7 +2,8 @@ import type { components } from "./schema";
 
 // The generator marks a field optional when a request may leave it out; every
 // answer carries all of them.
-export type Category = components["schemas"]["Category"];
+export type Category = Required<Omit<components["schemas"]["Category"], "position">> &
+  Pick<components["schemas"]["Category"], "position">;
 export type Group = components["schemas"]["Group"];
 export type Product = Required<components["schemas"]["Product"]>;
 export type Store = Required<components["schemas"]["Store"]>;

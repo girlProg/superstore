@@ -145,9 +145,11 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
+    /** @description Every category to anyone; staff also add one (FR-13's dashboard section). */
     get: operations["categories_list"];
     put?: never;
-    post?: never;
+    /** @description Every category to anyone; staff also add one (FR-13's dashboard section). */
+    post: operations["categories_create"];
     delete?: never;
     options?: never;
     head?: never;
@@ -169,6 +171,25 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/api/v1/categories/{id}/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Staff change or remove a category (FR-13's dashboard section). */
+    get: operations["categories_retrieve"];
+    put?: never;
+    post?: never;
+    /** @description Staff change or remove a category (FR-13's dashboard section). */
+    delete: operations["categories_destroy"];
+    options?: never;
+    head?: never;
+    /** @description Staff change or remove a category (FR-13's dashboard section). */
+    patch: operations["categories_partial_update"];
     trace?: never;
   };
   "/api/v1/checkout/": {
@@ -497,12 +518,19 @@ export interface components {
     BasketRequest: {
       items: components["schemas"]["BasketItemInput"][];
     };
-    /** @description A category as anyone may see it. The view gives `photo_edge` for the round photo. */
+    /**
+     * @description A category as anyone may see it, and as staff change it (FR-13).
+     *
+     *     The view gives `photo_edge` for the round photo.
+     */
     Category: {
       /** Format: uuid */
       readonly id: string;
       name: string;
-      readonly photo: string | null;
+      /** Format: uri */
+      photo?: string | null;
+      /** @description Staff set the order categories show in. Lower shows first. */
+      position?: number;
     };
     Checkout: {
       items: components["schemas"]["CheckoutItem"][];
@@ -640,6 +668,20 @@ export interface components {
       /** Format: date */
       ends?: string;
       /** @description Staff set the order banners show in. Lower shows first. */
+      position?: number;
+    };
+    /**
+     * @description A category as anyone may see it, and as staff change it (FR-13).
+     *
+     *     The view gives `photo_edge` for the round photo.
+     */
+    PatchedCategory: {
+      /** Format: uuid */
+      readonly id?: string;
+      name?: string;
+      /** Format: uri */
+      photo?: string | null;
+      /** @description Staff set the order categories show in. Lower shows first. */
       position?: number;
     };
     PatchedProductPhotoMove: {
@@ -1039,6 +1081,31 @@ export interface operations {
       };
     };
   };
+  categories_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Category"];
+        "application/x-www-form-urlencoded": components["schemas"]["Category"];
+        "multipart/form-data": components["schemas"]["Category"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Category"];
+        };
+      };
+    };
+  };
   categories_groups_list: {
     parameters: {
       query?: never;
@@ -1056,6 +1123,74 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Group"][];
+        };
+      };
+    };
+  };
+  categories_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Category"];
+        };
+      };
+    };
+  };
+  categories_destroy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  categories_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["PatchedCategory"];
+        "application/x-www-form-urlencoded": components["schemas"]["PatchedCategory"];
+        "multipart/form-data": components["schemas"]["PatchedCategory"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Category"];
         };
       };
     };

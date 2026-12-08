@@ -4,6 +4,7 @@ from apps.catalog import views
 
 urlpatterns = [
     path("categories/", views.CategoryList.as_view(), name="categories"),
+    path("categories/<uuid:pk>/", views.CategoryDetail.as_view(), name="category"),
     path(
         "categories/<uuid:category_pk>/groups/",
         views.GroupList.as_view(),

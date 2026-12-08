@@ -5,6 +5,7 @@ import { useRead } from "../api/useRead";
 import { Band, StoreMark } from "../components/Band";
 import { Link } from "../components/Link";
 import { Notice } from "../components/Notice";
+import { CategoriesSection } from "./CategoriesSection";
 import { BannersSection } from "./BannersSection";
 import { ProductPhotosSection } from "./ProductPhotosSection";
 import { StoreSettingsForm } from "./StoreSettingsForm";
@@ -27,6 +28,8 @@ function DashboardSection({ store, section, onSaved, token }: Props & { token: s
   switch (section) {
     case "store":
       return <StoreSettingsForm store={store} token={token} onSaved={onSaved} />;
+    case "categories":
+      return <CategoriesSection token={token} />;
     case "banners":
       return <BannersSection token={token} />;
     case "photos":
@@ -63,6 +66,12 @@ export function Dashboard({ store, section, onSaved }: Props) {
       <nav className="chips" aria-label="Dashboard menu">
         <Link to="/dashboard/store" aria-current={section === "store" ? "page" : undefined}>
           Store settings
+        </Link>
+        <Link
+          to="/dashboard/categories"
+          aria-current={section === "categories" ? "page" : undefined}
+        >
+          Categories
         </Link>
         <Link to="/dashboard/banners" aria-current={section === "banners" ? "page" : undefined}>
           Banners
