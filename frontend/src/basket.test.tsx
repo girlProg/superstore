@@ -13,6 +13,8 @@ const CHIN_CHIN: Product = {
   photo: "/media/small/480/chin.webp",
   category: SNACKS.id,
   out_of_stock: false,
+  cut_price: null,
+  percent_off: null,
 };
 
 const ALMONDS: Product = {

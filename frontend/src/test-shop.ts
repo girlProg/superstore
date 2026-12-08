@@ -15,6 +15,8 @@ export const PUFFS: Product = {
   photo: null,
   category: SNACKS.id,
   out_of_stock: false,
+  cut_price: null,
+  percent_off: null,
 };
 
 const day = { opens: "07:00", closes: "22:00" };
