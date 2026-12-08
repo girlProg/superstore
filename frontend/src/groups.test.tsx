@@ -4,7 +4,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import type { Group, Product } from "./api/types";
 import { openShop, SNACKS } from "./test-shop";
 
-const DAIRY = { id: "0199b000-0000-7000-8000-000000000010", name: "Dairy and eggs" };
+const DAIRY = { id: "0199b000-0000-7000-8000-000000000010", name: "Dairy and eggs", photo: null };
 
 const EGGS: Group & { category: string } = {
   id: "0199b000-0000-7000-8000-000000000011",
@@ -22,9 +22,12 @@ function product(partial: Partial<Product> & { id: string; name: string }): Prod
     size: "",
     price: "200.00",
     photo: null,
+    photos: [],
     category: DAIRY.id,
     group: null,
     out_of_stock: false,
+    cut_price: null,
+    percent_off: null,
     ...partial,
   };
 }

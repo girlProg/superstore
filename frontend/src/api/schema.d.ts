@@ -4,6 +4,106 @@
  */
 
 export interface paths {
+  "/api/v1/addresses/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["addresses_list"];
+    put?: never;
+    post: operations["addresses_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/code/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Send a one-time code to an email address or a phone number. */
+    post: operations["auth_code_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/sign-in/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Verify a one-time code, signing the visitor in and making the account. */
+    post: operations["auth_sign_in_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/sign-out/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["auth_sign_out_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/banners/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Every current banner to anyone; every banner, current or not, to staff (FR-11). */
+    get: operations["banners_list"];
+    put?: never;
+    /** @description Every current banner to anyone; every banner, current or not, to staff (FR-11). */
+    post: operations["banners_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/banners/{id}/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["banners_retrieve"];
+    put?: never;
+    post?: never;
+    delete: operations["banners_destroy"];
+    options?: never;
+    head?: never;
+    patch: operations["banners_partial_update"];
+    trace?: never;
+  };
   "/api/v1/basket/": {
     parameters: {
       query?: never;
@@ -15,6 +115,23 @@ export interface paths {
     put?: never;
     /** @description Prices a basket the phone holds. The server keeps no basket of its own. */
     post: operations["basket_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/basket/account/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The basket last saved against the account by signing in with one. */
+    get: operations["basket_account_retrieve"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -74,6 +191,79 @@ export interface paths {
     patch: operations["categories_groups_partial_update"];
     trace?: never;
   };
+  "/api/v1/checkout/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Turns a priced basket into an order: the Go to checkout button's endpoint. */
+    post: operations["checkout_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/delivery-slots/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The one-hour slots currently on offer: what checkout's own slot is checked against. */
+    get: operations["delivery_slots_retrieve"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * @description The dashboard's list of orders for staff to act on.
+     *
+     *     For a signed-in customer instead, their own past orders, including ones placed
+     *     before they signed in under the same phone number or email address.
+     */
+    get: operations["orders_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{id}/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description An order's private page: reached only by knowing its unguessable id. */
+    get: operations["orders_retrieve"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/products/": {
     parameters: {
       query?: never;
@@ -106,6 +296,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/products/{id}/photos/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Staff add extra photos to a product's form and see them in order (FR-17). */
+    get: operations["products_photos_list"];
+    put?: never;
+    /** @description Staff add extra photos to a product's form and see them in order (FR-17). */
+    post: operations["products_photos_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/products/{id}/similar/": {
     parameters: {
       query?: never;
@@ -123,6 +331,39 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/products/{product_pk}/photos/{id}/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["products_photos_retrieve"];
+    put?: never;
+    post?: never;
+    delete: operations["products_photos_destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/{product_pk}/photos/{id}/move/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** @description Swaps an extra photo with its neighbour above or below (FR-17). */
+    patch: operations["products_photos_move_partial_update"];
+    trace?: never;
+  };
   "/api/v1/session/": {
     parameters: {
       query?: never;
@@ -133,6 +374,57 @@ export interface paths {
     get: operations["session_retrieve"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/orders/{order_id}/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** @description Staff mark a Confirm first order's items available or missing, one PATCH at a time. */
+    patch: operations["staff_orders_partial_update"];
+    trace?: never;
+  };
+  "/api/v1/staff/orders/{order_id}/confirm/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Staff confirm a Confirm first order once every item has been marked. */
+    post: operations["staff_orders_confirm_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/orders/{order_id}/mark-transfer-received/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Staff mark a bank transfer as received against an order. */
+    post: operations["staff_orders_mark_transfer_received_create"];
     delete?: never;
     options?: never;
     head?: never;
@@ -159,6 +451,45 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AccountBasket: {
+      items: components["schemas"]["AccountBasketItem"][];
+      /** Format: decimal */
+      subtotal: string;
+    };
+    AccountBasketItem: {
+      /** Format: uuid */
+      product: string;
+      name: string;
+      size: string;
+      /** Format: decimal */
+      price: string;
+      quantity: number;
+      missing_item_choice: components["schemas"]["MissingItemChoiceEnum"];
+    };
+    Address: {
+      street_address: string;
+      area: string;
+      landmark?: string;
+    };
+    BankTransfer: {
+      bank: string;
+      account_name: string;
+      account_number: string;
+    };
+    /** @description A promo banner (FR-11). The view gives `photo_edge` for the small copy shown. */
+    Banner: {
+      /** Format: uuid */
+      readonly id: string;
+      /** Format: uri */
+      picture: string;
+      words: string;
+      /** Format: date */
+      starts: string;
+      /** Format: date */
+      ends: string;
+      /** @description Staff set the order banners show in. Lower shows first. */
+      position?: number;
+    };
     Basket: {
       items: components["schemas"]["BasketLine"][];
       /** Format: decimal */
@@ -186,10 +517,33 @@ export interface components {
     BasketRequest: {
       items: components["schemas"]["BasketItemInput"][];
     };
+    /** @description A category as anyone may see it. The view gives `photo_edge` for the round photo. */
     Category: {
       /** Format: uuid */
       readonly id: string;
       name: string;
+      readonly photo: string | null;
+    };
+    Checkout: {
+      items: components["schemas"]["CheckoutItem"][];
+      fulfilment: components["schemas"]["FulfilmentEnum"];
+      payment_method: components["schemas"]["PaymentMethodEnum"];
+      phone: string;
+      email?: string;
+      address: components["schemas"]["Address"];
+      delivery_slot: components["schemas"]["DeliverySlot"];
+    };
+    /** @description One item as the phone sends it, in the same shape the basket prices it. */
+    CheckoutItem: {
+      /** Format: uuid */
+      product: string;
+      quantity: number;
+      missing_item_choice: components["schemas"]["MissingItemChoiceEnum"];
+    };
+    /** @description Exactly one of email or phone: the address a code is sent to. */
+    Contact: {
+      email?: string;
+      phone?: string;
     };
     Day: {
       /** Format: time */
@@ -197,6 +551,27 @@ export interface components {
       /** Format: time */
       closes: string;
     };
+    DeliverySlot: {
+      /** Format: date */
+      date: string;
+      /** Format: time */
+      start: string;
+    };
+    DeliverySlotsResponse: {
+      slots: components["schemas"]["OfferedSlot"][];
+    };
+    /**
+     * @description * `up` - up
+     *     * `down` - down
+     * @enum {string}
+     */
+    DirectionEnum: "up" | "down";
+    /**
+     * @description * `pay_now` - Pay Now
+     *     * `confirm_first` - Confirm First
+     * @enum {string}
+     */
+    FulfilmentEnum: "pay_now" | "confirm_first";
     /** @description A category's own group, and as staff change it (FR-18's dashboard section). */
     Group: {
       /** Format: uuid */
@@ -213,6 +588,14 @@ export interface components {
     Look: {
       header: components["schemas"]["HeaderEnum"];
     };
+    MarkItemAvailable: {
+      /** Format: uuid */
+      product: string;
+      available: boolean;
+    };
+    Message: {
+      detail: string;
+    };
     /**
      * @description * `swap` - swap
      *     * `refund` - refund
@@ -220,11 +603,77 @@ export interface components {
      * @enum {string}
      */
     MissingItemChoiceEnum: "swap" | "refund" | "ask";
+    OfferedSlot: {
+      /** Format: date */
+      date: string;
+      /** Format: time */
+      start: string;
+      /** Format: time */
+      end: string;
+    };
+    /** @description An order as its own private page, the checkout response and the dashboard show it. */
+    Order: {
+      /** Format: uuid */
+      readonly id: string;
+      readonly reference: string;
+      status?: components["schemas"]["StatusEnum"];
+      fulfilment: components["schemas"]["FulfilmentEnum"];
+      payment_method: components["schemas"]["PaymentMethodEnum"];
+      readonly phone: string;
+      readonly email: string;
+      readonly address: {
+        [key: string]: string;
+      };
+      readonly delivery_slot: {
+        [key: string]: string;
+      };
+      /** Format: decimal */
+      subtotal: string;
+      /** Format: decimal */
+      confirmed_total?: string | null;
+      readonly items: components["schemas"]["OrderItem"][];
+      readonly payment: {
+        [key: string]: string;
+      } | null;
+      /** Format: date-time */
+      readonly created_at: string;
+    };
+    OrderItem: {
+      /** Format: uuid */
+      product: string;
+      name: string;
+      size?: string;
+      /** Format: decimal */
+      price: string;
+      quantity: number;
+      missing_item_choice: components["schemas"]["MissingItemChoiceEnum"];
+      available?: boolean | null;
+    };
+    /** @description A promo banner (FR-11). The view gives `photo_edge` for the small copy shown. */
+    PatchedBanner: {
+      /** Format: uuid */
+      readonly id?: string;
+      /** Format: uri */
+      picture?: string;
+      words?: string;
+      /** Format: date */
+      starts?: string;
+      /** Format: date */
+      ends?: string;
+      /** @description Staff set the order banners show in. Lower shows first. */
+      position?: number;
+    };
     /** @description A category's own group, and as staff change it (FR-18's dashboard section). */
     PatchedGroup: {
       /** Format: uuid */
       readonly id?: string;
       name?: string;
+    };
+    PatchedProductPhotoMove: {
+      direction?: components["schemas"]["DirectionEnum"];
+    };
+    PatchedStaffOrderItems: {
+      items?: components["schemas"]["MarkItemAvailable"][];
     };
     PatchedStore: {
       name?: string;
@@ -233,9 +682,16 @@ export interface components {
       logo?: string | null;
       look?: components["schemas"]["Look"];
       opening_hours?: components["schemas"]["Week"] | null;
+      bank_transfer?: components["schemas"]["BankTransfer"];
       /** @description How many products from the same category the product page shows. */
       similar_products?: number;
     };
+    /**
+     * @description * `paystack` - Paystack
+     *     * `bank_transfer` - Bank Transfer
+     * @enum {string}
+     */
+    PaymentMethodEnum: "paystack" | "bank_transfer";
     /**
      * @description A product as anyone may see it: whether it is out of stock, never how many there are.
      *
@@ -252,16 +708,48 @@ export interface components {
        */
       price: string;
       readonly photo: string | null;
+      readonly photos: string[];
       /** Format: uuid */
       readonly category: string;
       /** Format: uuid */
       readonly group: string | null;
       readonly out_of_stock: boolean;
+      readonly cut_price: string | null;
+      readonly percent_off: number | null;
+    };
+    /** @description An extra photo, for staff to add, reorder and delete on the product form (FR-17). */
+    ProductPhoto: {
+      /** Format: uuid */
+      readonly id: string;
+      /** Format: uri */
+      photo: string;
+      readonly position: number;
+    };
+    SavedAddress: {
+      /** Format: uuid */
+      readonly id: string;
+      street_address: string;
+      area: string;
+      landmark?: string;
     };
     Session: {
       is_staff: boolean;
+      is_signed_in: boolean;
       csrf_token: string;
     };
+    SignIn: {
+      email?: string;
+      phone?: string;
+      code: string;
+      basket?: components["schemas"]["BasketRequest"];
+    };
+    /**
+     * @description * `awaiting_confirmation` - Awaiting Confirmation
+     *     * `awaiting_payment` - Awaiting Payment
+     *     * `paid` - Paid
+     * @enum {string}
+     */
+    StatusEnum: "awaiting_confirmation" | "awaiting_payment" | "paid";
     Store: {
       name?: string;
       address?: string;
@@ -269,6 +757,7 @@ export interface components {
       logo?: string | null;
       look?: components["schemas"]["Look"];
       opening_hours?: components["schemas"]["Week"] | null;
+      bank_transfer?: components["schemas"]["BankTransfer"];
       /** @description How many products from the same category the product page shows. */
       similar_products?: number;
     };
@@ -290,6 +779,230 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  addresses_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SavedAddress"][];
+        };
+      };
+    };
+  };
+  addresses_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SavedAddress"];
+        "application/x-www-form-urlencoded": components["schemas"]["SavedAddress"];
+        "multipart/form-data": components["schemas"]["SavedAddress"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SavedAddress"];
+        };
+      };
+    };
+  };
+  auth_code_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["Contact"];
+        "application/x-www-form-urlencoded": components["schemas"]["Contact"];
+        "multipart/form-data": components["schemas"]["Contact"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Message"];
+        };
+      };
+    };
+  };
+  auth_sign_in_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SignIn"];
+        "application/x-www-form-urlencoded": components["schemas"]["SignIn"];
+        "multipart/form-data": components["schemas"]["SignIn"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+    };
+  };
+  auth_sign_out_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No response body */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  banners_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Banner"][];
+        };
+      };
+    };
+  };
+  banners_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Banner"];
+        "application/x-www-form-urlencoded": components["schemas"]["Banner"];
+        "multipart/form-data": components["schemas"]["Banner"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Banner"];
+        };
+      };
+    };
+  };
+  banners_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Banner"];
+        };
+      };
+    };
+  };
+  banners_destroy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  banners_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["PatchedBanner"];
+        "application/x-www-form-urlencoded": components["schemas"]["PatchedBanner"];
+        "multipart/form-data": components["schemas"]["PatchedBanner"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Banner"];
+        };
+      };
+    };
+  };
   basket_create: {
     parameters: {
       query?: never;
@@ -311,6 +1024,25 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Basket"];
+        };
+      };
+    };
+  };
+  basket_account_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AccountBasket"];
         };
       };
     };
@@ -453,6 +1185,90 @@ export interface operations {
       };
     };
   };
+  checkout_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Checkout"];
+        "application/x-www-form-urlencoded": components["schemas"]["Checkout"];
+        "multipart/form-data": components["schemas"]["Checkout"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
+        };
+      };
+    };
+  };
+  delivery_slots_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeliverySlotsResponse"];
+        };
+      };
+    };
+  };
+  orders_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"][];
+        };
+      };
+    };
+  };
+  orders_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
+        };
+      };
+    };
+  };
   products_list: {
     parameters: {
       query?: {
@@ -496,6 +1312,54 @@ export interface operations {
       };
     };
   };
+  products_photos_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductPhoto"][];
+        };
+      };
+    };
+  };
+  products_photos_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProductPhoto"];
+        "application/x-www-form-urlencoded": components["schemas"]["ProductPhoto"];
+        "multipart/form-data": components["schemas"]["ProductPhoto"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductPhoto"];
+        };
+      };
+    };
+  };
   products_similar_list: {
     parameters: {
       query?: never;
@@ -517,6 +1381,77 @@ export interface operations {
       };
     };
   };
+  products_photos_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        product_pk: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductPhoto"];
+        };
+      };
+    };
+  };
+  products_photos_destroy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        product_pk: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  products_photos_move_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        product_pk: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["PatchedProductPhotoMove"];
+        "application/x-www-form-urlencoded": components["schemas"]["PatchedProductPhotoMove"];
+        "multipart/form-data": components["schemas"]["PatchedProductPhotoMove"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductPhoto"][];
+        };
+      };
+    };
+  };
   session_retrieve: {
     parameters: {
       query?: never;
@@ -532,6 +1467,75 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Session"];
+        };
+      };
+    };
+  };
+  staff_orders_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["PatchedStaffOrderItems"];
+        "application/x-www-form-urlencoded": components["schemas"]["PatchedStaffOrderItems"];
+        "multipart/form-data": components["schemas"]["PatchedStaffOrderItems"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
+        };
+      };
+    };
+  };
+  staff_orders_confirm_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
+        };
+      };
+    };
+  };
+  staff_orders_mark_transfer_received_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
         };
       };
     };

@@ -6,6 +6,8 @@ import { Band, StoreMark } from "../components/Band";
 import { Link } from "../components/Link";
 import { Notice } from "../components/Notice";
 import { GroupsSection } from "./GroupsSection";
+import { BannersSection } from "./BannersSection";
+import { ProductPhotosSection } from "./ProductPhotosSection";
 import { StoreSettingsForm } from "./StoreSettingsForm";
 
 function SendToSignIn() {
@@ -28,6 +30,10 @@ function DashboardSection({ store, section, onSaved, token }: Props & { token: s
       return <StoreSettingsForm store={store} token={token} onSaved={onSaved} />;
     case "groups":
       return <GroupsSection token={token} />;
+    case "banners":
+      return <BannersSection token={token} />;
+    case "photos":
+      return <ProductPhotosSection token={token} />;
     default:
       return (
         <>
@@ -63,6 +69,12 @@ export function Dashboard({ store, section, onSaved }: Props) {
         </Link>
         <Link to="/dashboard/groups" aria-current={section === "groups" ? "page" : undefined}>
           Groups
+        </Link>
+        <Link to="/dashboard/banners" aria-current={section === "banners" ? "page" : undefined}>
+          Banners
+        </Link>
+        <Link to="/dashboard/photos" aria-current={section === "photos" ? "page" : undefined}>
+          Product photos
         </Link>
         <Link to="/">View shop</Link>
       </nav>

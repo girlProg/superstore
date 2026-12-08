@@ -444,6 +444,13 @@ ORDER_ADDRESS = {
 }
 
 
+BANK_DETAILS = {
+    "bank": "Generated Bank",
+    "account_name": "Cost Cutters Supermarket",
+    "account_number": "0123456789",
+}
+
+
 def open_store() -> None:
     staff = APIClient()
     staff.force_login(
@@ -454,14 +461,20 @@ def open_store() -> None:
     hours = {"opens": "08:00", "closes": "20:00"}
     response = staff.patch(STORE, {"opening_hours": dict.fromkeys(_DAYS, hours)}, format="json")
     assert response.status_code == 200, response.content
+    response = staff.patch(STORE, {"bank_transfer": BANK_DETAILS}, format="json")
+    assert response.status_code == 200, response.content
 
 
 def place_order(client: APIClient, *, phone: str, email: str | None = None) -> dict[str, Any]:
     open_store()
+    snacks, _ = Category.objects.get_or_create(name="Snacks")
+    puffs = Product.objects.create(
+        name="Cheese puffs", category=snacks, size="Big", price=Decimal("700.00"), stock_level=12
+    )
     slots = client.get(SLOTS).json()["slots"]
     assert slots, "no delivery slot is offered; is the store open?"
     body: dict[str, Any] = {
-        "items": [],
+        "items": [{"product": str(puffs.pk), "quantity": 1, "missing_item_choice": "swap"}],
         "phone": phone,
         "address": ORDER_ADDRESS,
         "delivery_slot": {"date": slots[0]["date"], "start": slots[0]["start"]},
@@ -479,7 +492,7 @@ def place_order(client: APIClient, *, phone: str, email: str | None = None) -> d
 def test_a_customer_sees_only_their_own_past_orders() -> None:
     mine = APIClient()
     signed_in_customer(mine, "amina@example.test")
-    placed = place_order(mine, phone="+2348011111111")
+    placed = place_order(mine, phone="+2348011111111", email="amina@example.test")
 
     someone_else = APIClient()
     signed_in_customer(someone_else, "chidi@example.test")

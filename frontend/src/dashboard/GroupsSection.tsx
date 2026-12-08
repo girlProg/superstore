@@ -140,7 +140,13 @@ function GroupsForCategory({ categoryId, token }: { categoryId: string; token: s
         ))}
       </ul>
       <h2>Add a group</h2>
-      <GroupForm key={data.length} categoryId={categoryId} group={null} token={token} onSaved={save} />
+      <GroupForm
+        key={data.length}
+        categoryId={categoryId}
+        group={null}
+        token={token}
+        onSaved={save}
+      />
     </>
   );
 }

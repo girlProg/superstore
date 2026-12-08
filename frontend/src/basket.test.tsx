@@ -11,9 +11,12 @@ const CHIN_CHIN: Product = {
   size: "200 g",
   price: "200.00",
   photo: "/media/small/480/chin.webp",
+  photos: ["/media/small/480/chin.webp"],
   category: SNACKS.id,
   group: null,
   out_of_stock: false,
+  cut_price: null,
+  percent_off: null,
 };
 
 const ALMONDS: Product = {

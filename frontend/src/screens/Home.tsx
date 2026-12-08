@@ -1,4 +1,4 @@
-import type { Category, Group, Product, Store } from "../api/types";
+import type { Banner, Category, Group, Product, Store } from "../api/types";
 import { useRead } from "../api/useRead";
 import { Band, StoreMark } from "../components/Band";
 import { Link } from "../components/Link";
@@ -20,6 +20,23 @@ function HomeBand({ store }: { store: Store }) {
       </div>
       <SearchBox storeName={store.name} />
     </Band>
+  );
+}
+
+function BannersRow() {
+  const banners = useRead<Banner[]>("/api/v1/banners/");
+  if (banners.state !== "ready" || banners.data.length === 0) {
+    return null;
+  }
+  return (
+    <ul className="banner-row" aria-label="Promotions">
+      {banners.data.map((banner) => (
+        <li key={banner.id} className="banner-card">
+          <img src={banner.picture} alt={banner.words} />
+          <p>{banner.words}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -69,6 +86,22 @@ function CategoryRow({ category, products }: { category: Category; products: Pro
   );
 }
 
+// FR-13: a category with a picture shows it round; staff set the categories' order,
+// and the backend already lists them that way, so the shop reads them in order.
+function CategoryIcon({ category }: { category: Category }) {
+  if (category.photo === null) {
+    return <Link to={`/category/${category.id}`}>{category.name}</Link>;
+  }
+  return (
+    <Link to={`/category/${category.id}`} className="category-icon">
+      <span className="category-icon-photo">
+        <img src={category.photo} alt="" role="img" />
+      </span>
+      <span className="category-icon-name">{category.name}</span>
+    </Link>
+  );
+}
+
 function Shelf() {
   const categories = useRead<Category[]>("/api/v1/categories/");
   const products = useRead<Product[]>("/api/v1/products/");
@@ -88,9 +121,7 @@ function Shelf() {
     <>
       <nav className="chips" aria-label="Categories">
         {rows.map(({ category }) => (
-          <Link key={category.id} to={`/category/${category.id}`}>
-            {category.name}
-          </Link>
+          <CategoryIcon key={category.id} category={category} />
         ))}
       </nav>
       {rows.map((row) => (
@@ -105,6 +136,7 @@ export function Home({ store }: { store: Store }) {
     <>
       <HomeBand store={store} />
       <main className="sheet">
+        <BannersRow />
         <Shelf />
       </main>
     </>

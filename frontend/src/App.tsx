@@ -9,16 +9,19 @@ import { Dashboard } from "./dashboard/Dashboard";
 import { useAddress } from "./router";
 import { BasketScreen } from "./screens/Basket";
 import { CategoryScreen } from "./screens/Category";
+import { CheckoutScreen } from "./screens/Checkout";
 import { Home } from "./screens/Home";
+import { OrderScreen } from "./screens/Order";
 import { ProductPage } from "./screens/ProductPage";
 import { SearchScreen } from "./screens/Search";
+import { SignInScreen } from "./screens/SignIn";
 
 interface Props {
   store: Store;
   onSaved: (store: Store) => void;
 }
 
-function ShopScreen({ store, first, second }: { store: Store; first: string; second: string }) {
+function CatalogScreen({ store, first, second }: { store: Store; first: string; second: string }) {
   const address = useAddress();
   switch (first) {
     case "category":
@@ -27,10 +30,23 @@ function ShopScreen({ store, first, second }: { store: Store; first: string; sec
       return <SearchScreen store={store} typed={address.searchParams.get("q") ?? ""} />;
     case "product":
       return <ProductPage key={second} store={store} id={second} />;
-    case "basket":
-      return <BasketScreen store={store} />;
     default:
       return <Home store={store} />;
+  }
+}
+
+function ShopScreen({ store, first, second }: { store: Store; first: string; second: string }) {
+  switch (first) {
+    case "basket":
+      return <BasketScreen store={store} />;
+    case "sign-in":
+      return <SignInScreen />;
+    case "checkout":
+      return <CheckoutScreen store={store} />;
+    case "orders":
+      return <OrderScreen store={store} id={second} />;
+    default:
+      return <CatalogScreen store={store} first={first} second={second} />;
   }
 }
 
@@ -41,6 +57,13 @@ function Screen({ store, onSaved }: Props) {
     return <Dashboard store={store} section={second} onSaved={onSaved} />;
   }
   return <ShopScreen store={store} first={first} second={second} />;
+}
+
+// Screens with their own full-page layout draw no basket bar over it.
+const HIDDEN_BASKET_BAR_SCREENS = new Set(["dashboard", "basket", "sign-in", "checkout", "orders"]);
+
+function showsBasketBar(first: string): boolean {
+  return !HIDDEN_BASKET_BAR_SCREENS.has(first);
 }
 
 export function App() {
@@ -61,7 +84,7 @@ export function App() {
   return (
     <>
       <Screen store={store.data} onSaved={store.replace} />
-      {first !== "dashboard" && first !== "basket" && <BasketBar items={basketItems} />}
+      {showsBasketBar(first) && <BasketBar items={basketItems} />}
     </>
   );
 }
