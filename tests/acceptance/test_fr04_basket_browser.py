@@ -136,7 +136,7 @@ def choices_held(page: Page) -> dict[str, str]:
     ) as sent:
         page.reload()
     held = sent.value.post_data_json["items"]
-    names = dict(Product.objects.values_list("id", "name"))
+    names = {str(id): name for id, name in Product.objects.values_list("id", "name")}
     return {names[line["product"]]: line["missing_item_choice"] for line in held}
 
 
@@ -339,7 +339,6 @@ def test_the_basket_survives_closing_the_app(
     page.goto("/basket")
     choose(page, "Chin chin", SWAP, ASK)
     kept = page.context.storage_state(indexed_db=True)
-    page.context.close()
 
     # The phone keeps what its browser stores; a cookie that ties it to the server does not count.
     reopened = new_context(storage_state={**kept, "cookies": []}).new_page()
