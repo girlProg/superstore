@@ -207,6 +207,23 @@ export interface components {
       readonly category: string;
       readonly out_of_stock: boolean;
     };
+    /** @description A product's own page: every photo it has, the main one first (FR-17). */
+    ProductDetail: {
+      /** Format: uuid */
+      readonly id: string;
+      name: string;
+      size?: string;
+      /**
+       * Price (₦)
+       * Format: decimal
+       */
+      price: string;
+      readonly photo: string | null;
+      /** Format: uuid */
+      readonly category: string;
+      readonly out_of_stock: boolean;
+      readonly photos: string[];
+    };
     Session: {
       is_staff: boolean;
       csrf_token: string;
@@ -321,7 +338,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Product"];
+          "application/json": components["schemas"]["ProductDetail"];
         };
       };
     };

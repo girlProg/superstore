@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from django.contrib import admin
 
-from apps.catalog.models import Category, Product
+from apps.catalog.models import Category, Product, ProductPhoto
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
@@ -56,3 +56,13 @@ class ProductAdmin(admin.ModelAdmin[Product]):
         "created_at",
         "updated_at",
     )
+
+
+@admin.register(ProductPhoto)
+class ProductPhotoAdmin(admin.ModelAdmin[ProductPhoto]):
+    """An extra photo for a product, beyond its main one (FR-17)."""
+
+    list_display = ("product", "order")
+    list_editable = ("order",)
+    list_select_related = ("product",)
+    autocomplete_fields = ("product",)

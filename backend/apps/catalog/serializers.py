@@ -32,6 +32,22 @@ class ProductSerializer(serializers.ModelSerializer[Product]):
         return small_copy_url(product.photo, self.context["photo_edge"])
 
 
+class ProductDetailSerializer(ProductSerializer):
+    """A product's own page: every photo it has, the main one first (FR-17)."""
+
+    photos = serializers.SerializerMethodField()
+
+    class Meta(ProductSerializer.Meta):
+        fields: ClassVar = [*ProductSerializer.Meta.fields, "photos"]
+
+    @extend_schema_field({"type": "array", "items": {"type": "string"}})
+    def get_photos(self, product: Product) -> list[str]:
+        edge = self.context["photo_edge"]
+        urls = [small_copy_url(product.photo, edge)]
+        urls += [small_copy_url(extra.photo, edge) for extra in product.extra_photos.all()]
+        return [url for url in urls if url is not None]
+
+
 class ShelfQuerySerializer(serializers.Serializer[None]):
     category = serializers.UUIDField(required=False)
     search = serializers.CharField(required=False, allow_blank=True)

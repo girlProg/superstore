@@ -9,6 +9,7 @@ from rest_framework.permissions import AllowAny
 from apps.catalog.models import Category, Product
 from apps.catalog.serializers import (
     CategorySerializer,
+    ProductDetailSerializer,
     ProductSerializer,
     ShelfQuerySerializer,
 )
@@ -50,11 +51,11 @@ class ProductList(generics.ListAPIView[Product]):
 
 class ProductDetail(generics.RetrieveAPIView[Product]):
     permission_classes = (AllowAny,)
-    serializer_class = ProductSerializer
+    serializer_class = ProductDetailSerializer
     filter_backends = ()
 
     def get_queryset(self) -> QuerySet[Product]:
-        return shelf()
+        return shelf().prefetch_related("extra_photos")
 
     def get_serializer_context(self) -> dict[str, Any]:
         return {**super().get_serializer_context(), "photo_edge": PAGE_EDGE}

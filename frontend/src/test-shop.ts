@@ -48,6 +48,9 @@ export interface Sent {
 interface Answers {
   store?: Store;
   products?: Product[];
+  // A product's own page lists every photo it has; a test that cares about more
+  // than the main one gives them here, keyed by the product's id.
+  photos?: Record<string, string[]>;
   similar?: Product[];
   session?: Session;
   refusal?: { status: number; body: unknown };
@@ -139,7 +142,10 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     // A product's own page answers from `products`, so a test that changes a product
     // (out of stock, say) sees that change there too, not only in a list.
     const detail = products.find((product) => address === `/api/v1/products/${product.id}/`);
-    if (detail !== undefined) return reply(detail);
+    if (detail !== undefined) {
+      const photos = answers.photos?.[detail.id] ?? (detail.photo === null ? [] : [detail.photo]);
+      return reply({ ...detail, photos });
+    }
     if (address === "/api/v1/products/" || address.startsWith("/api/v1/products/?")) {
       return list(address, products);
     }

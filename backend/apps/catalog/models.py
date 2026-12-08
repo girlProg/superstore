@@ -2,9 +2,13 @@ import uuid
 from decimal import Decimal
 from typing import ClassVar
 
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
+
+# A product's main photo plus this many extra ones (FR-17).
+MAX_EXTRA_PHOTOS = 7
 
 
 class Category(models.Model):
@@ -60,3 +64,38 @@ class Product(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name}, {self.size}" if self.size else self.name
+
+
+class ProductPhoto(models.Model):
+    """An extra photo for a product, beyond its main one (FR-17).
+
+    Staff set the order these show in, after the main photo.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="extra_photos")
+    photo = models.ImageField(upload_to="products/")
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ("order",)
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                "product",
+                "order",
+                name="catalog_productphoto_product_order_unique",
+                violation_error_message="Two extra photos of one product cannot share an order.",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.product}, extra photo {self.order}"
+
+    def clean(self) -> None:
+        super().clean()
+        if self.product_id is None:
+            return
+        siblings = ProductPhoto.objects.filter(product_id=self.product_id).exclude(pk=self.pk)
+        if siblings.count() >= MAX_EXTRA_PHOTOS:
+            message = f"A product may have at most {MAX_EXTRA_PHOTOS} extra photos."
+            raise ValidationError(message)

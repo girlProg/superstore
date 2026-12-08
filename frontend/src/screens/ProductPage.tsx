@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Product, Store } from "../api/types";
+import type { Product, ProductDetail, Store } from "../api/types";
 import { useRead } from "../api/useRead";
 import { addQuantity } from "../basket/store";
 import { Notice } from "../components/Notice";
@@ -8,17 +8,50 @@ import { Price } from "../components/Price";
 import { ProductRow } from "../components/ProductCard";
 import { goBack } from "../router";
 
-function ProductArticle({ product }: { product: Product }) {
-  const { name, size, price, photo, out_of_stock: out } = product;
+// The dots below the photo track which one the customer has swiped to.
+function PhotoDots({ count, shown }: { count: number; shown: number }) {
+  if (count <= 1) return null;
+  return (
+    <div className="photo-dots" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <span key={index} className={index === shown ? "photo-dot photo-dot-shown" : "photo-dot"} />
+      ))}
+    </div>
+  );
+}
+
+function ProductPhotos({ name, photos }: { name: string; photos: string[] }) {
+  const [shown, setShown] = useState(0);
+  if (photos.length === 0) {
+    return (
+      <div className="product-photo">
+        <span className="tile-name">{name}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="product-photo">
+      <div
+        className="photo-scroller"
+        onScroll={(event) => {
+          const { scrollLeft, clientWidth } = event.currentTarget;
+          setShown(Math.round(scrollLeft / clientWidth));
+        }}
+      >
+        {photos.map((photo, index) => (
+          <img key={photo} src={photo} alt={index === 0 ? name : ""} />
+        ))}
+      </div>
+      <PhotoDots count={photos.length} shown={shown} />
+    </div>
+  );
+}
+
+function ProductArticle({ product }: { product: ProductDetail }) {
+  const { name, size, price, photos, out_of_stock: out } = product;
   return (
     <article className={out ? "product product-out" : "product"}>
-      <div className="product-photo">
-        {photo === null ? (
-          <span className="tile-name">{name}</span>
-        ) : (
-          <img src={photo} alt={name} />
-        )}
-      </div>
+      <ProductPhotos name={name} photos={photos} />
       <h1>{name}</h1>
       <p className="product-price">
         <Price price={price} />
@@ -29,7 +62,7 @@ function ProductArticle({ product }: { product: Product }) {
   );
 }
 
-function AddToBasket({ product }: { product: Product }) {
+function AddToBasket({ product }: { product: ProductDetail }) {
   const [quantity, setQuantity] = useState(1);
   if (product.out_of_stock) return null;
   return (
@@ -91,7 +124,7 @@ function SimilarProducts({ id }: { id: string }) {
 }
 
 function Details({ id }: { id: string }) {
-  const product = useRead<Product>(`/api/v1/products/${encodeURIComponent(id)}/`);
+  const product = useRead<ProductDetail>(`/api/v1/products/${encodeURIComponent(id)}/`);
   if (product.state === "failed" && product.notFound) {
     return <p className="notice">This product is not on the shelf.</p>;
   }
