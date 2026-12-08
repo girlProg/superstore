@@ -3,28 +3,24 @@ from django.urls import path
 from apps.checkout import views
 
 urlpatterns = [
+    path("delivery-slots/", views.DeliverySlotsView.as_view(), name="delivery-slots"),
     path("checkout/", views.CheckoutView.as_view(), name="checkout"),
     path("orders/", views.OrderListView.as_view(), name="order-list"),
     path("orders/<uuid:id>/", views.OrderDetailView.as_view(), name="order-detail"),
     path(
-        "orders/<uuid:order_id>/items/<uuid:item_id>/",
-        views.MarkOrderItemView.as_view(),
-        name="order-item-mark",
+        "staff/orders/<uuid:order_id>/",
+        views.StaffOrderItemsView.as_view(),
+        name="staff-order-items",
     ),
     path(
-        "orders/<uuid:order_id>/confirm/",
+        "staff/orders/<uuid:order_id>/confirm/",
         views.ConfirmOrderView.as_view(),
-        name="order-confirm",
+        name="staff-order-confirm",
     ),
     path(
-        "orders/<uuid:order_id>/transfer-received/",
+        "staff/orders/<uuid:order_id>/mark-transfer-received/",
         views.MarkTransferReceivedView.as_view(),
-        name="order-transfer-received",
-    ),
-    path(
-        "payments/paystack/callback/",
-        views.PaystackCallbackView.as_view(),
-        name="paystack-callback",
+        name="staff-order-transfer-received",
     ),
     path(
         "payments/paystack/webhook/",

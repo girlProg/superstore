@@ -54,10 +54,7 @@ def test_initialize_transaction_reads_the_authorization_url(
     monkeypatch.setattr("urllib.request.urlopen", lambda *_a, **_kw: _FakeResponse(payload))
 
     initialized = paystack.initialize_transaction(
-        email="a@example.test",
-        amount=Decimal("100.00"),
-        reference="ref-1",
-        callback_url="https://shop.example/callback/",
+        email="a@example.test", amount=Decimal("100.00"), reference="ref-1"
     )
 
     assert initialized.reference == "ref-1"

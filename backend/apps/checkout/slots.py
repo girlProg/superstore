@@ -1,16 +1,32 @@
-"""The one-hour delivery slots a customer may pick at checkout."""
+"""The one-hour delivery slots a customer may pick at checkout.
 
+GET /api/v1/delivery-slots/ and the checkout endpoint both read the same list, so a
+slot the checkout endpoint refuses is never one the shop itself offered.
+"""
+
+from dataclasses import dataclass
+from datetime import date as date_type
 from datetime import datetime, time, timedelta
 
 from django.utils import timezone
 
 from apps.store.models import DAYS, StoreSettings
 
-SLOT_LENGTH = timedelta(hours=1)
+DAYS_AHEAD = (0, 1)  # today and tomorrow
 
 
-class SlotError(Exception):
-    """The slot a customer asked for cannot be delivered to."""
+@dataclass(frozen=True, slots=True)
+class Slot:
+    date: date_type
+    start: time
+    end: time
+
+    def as_dict(self) -> dict[str, str]:
+        return {
+            "date": self.date.isoformat(),
+            "start": self.start.strftime("%H:%M"),
+            "end": self.end.strftime("%H:%M"),
+        }
 
 
 def next_full_hour(moment: datetime) -> datetime:
@@ -18,26 +34,27 @@ def next_full_hour(moment: datetime) -> datetime:
     return start_of_hour + timedelta(hours=1)
 
 
-def validate_slot(starts_at: datetime, store: StoreSettings) -> None:
-    now = timezone.localtime()
-    local_start = timezone.localtime(starts_at)
-    if local_start != local_start.replace(minute=0, second=0, microsecond=0):
-        message = "A delivery slot starts on the hour."
-        raise SlotError(message)
-    if local_start < next_full_hour(now):
-        message = "This slot has already passed. Choose the next full hour or later."
-        raise SlotError(message)
-    if local_start.date() not in (now.date(), now.date() + timedelta(days=1)):
-        message = "Delivery is today or tomorrow only."
-        raise SlotError(message)
-    if store.opening_hours is not None:
-        day = store.opening_hours[DAYS[local_start.weekday()]]
-        opens = _parse(day["opens"])
-        closes = _parse(day["closes"])
-        slot_ends = local_start + SLOT_LENGTH
-        if local_start.time() < opens or slot_ends.time() > closes:
-            message = "This slot is outside the store's opening hours."
-            raise SlotError(message)
+def available_slots(store: StoreSettings, *, now: datetime | None = None) -> list[Slot]:
+    if store.opening_hours is None:
+        return []
+    moment = now or timezone.localtime()
+    earliest = next_full_hour(moment)
+    slots = []
+    for days_ahead in DAYS_AHEAD:
+        day = (moment + timedelta(days=days_ahead)).date()
+        hours = store.opening_hours[DAYS[day.weekday()]]
+        opens = _parse(hours["opens"])
+        closes = _parse(hours["closes"])
+        for hour in range(opens.hour, closes.hour):
+            start = time(hour=hour)
+            start_at = datetime.combine(day, start, tzinfo=moment.tzinfo)
+            if start_at >= earliest:
+                slots.append(Slot(date=day, start=start, end=time(hour=hour + 1)))
+    return sorted(slots, key=lambda slot: (slot.date, slot.start))
+
+
+def is_offered(*, date: date_type, start: time, store: StoreSettings) -> bool:
+    return any(slot.date == date and slot.start == start for slot in available_slots(store))
 
 
 def _parse(value: str) -> time:

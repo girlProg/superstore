@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING, Any
 
-from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
@@ -8,12 +7,13 @@ from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.checkout import paystack, services
-from apps.checkout.models import Order, OrderStatus
+from apps.checkout import paystack, services, slots
+from apps.checkout.models import Order
 from apps.checkout.serializers import (
     CheckoutSerializer,
-    MarkItemAvailableSerializer,
+    DeliverySlotsResponseSerializer,
     OrderSerializer,
+    StaffOrderItemsSerializer,
 )
 
 if TYPE_CHECKING:
@@ -21,8 +21,16 @@ if TYPE_CHECKING:
     from rest_framework.request import Request
 
 
-def _base_url(request: Request) -> str:
-    return f"{request.scheme}://{request.get_host()}"
+class DeliverySlotsView(APIView):
+    """The one-hour slots currently on offer: what checkout's own slot is checked against."""
+
+    permission_classes = (AllowAny,)
+
+    @extend_schema(responses=DeliverySlotsResponseSerializer)
+    def get(self, _request: Request) -> Response:
+        store = services.store_settings()
+        offered = [slot.as_dict() for slot in slots.available_slots(store)]
+        return Response({"slots": offered})
 
 
 class CheckoutView(APIView):
@@ -32,12 +40,9 @@ class CheckoutView(APIView):
 
     @extend_schema(request=CheckoutSerializer, responses=OrderSerializer)
     def post(self, request: Request) -> Response:
-        asked = CheckoutSerializer(data=request.data)
+        asked = CheckoutSerializer(data=request.data, context={"store": services.store_settings()})
         asked.is_valid(raise_exception=True)
-        try:
-            order = services.create_order(asked.validated_data, base_url=_base_url(request))
-        except services.CheckoutError as error:
-            return Response({"detail": str(error)}, status=status.HTTP_400_BAD_REQUEST)
+        order = services.create_order(asked.validated_data)
         return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
 
 
@@ -63,22 +68,22 @@ class OrderListView(generics.ListAPIView[Order]):
         return queryset.filter(status=order_status) if order_status else queryset
 
 
-class MarkOrderItemView(APIView):
-    """Staff mark one item of a Confirm first order available or missing."""
+class StaffOrderItemsView(APIView):
+    """Staff mark a Confirm first order's items available or missing, one PATCH at a time."""
 
     permission_classes = (IsAdminUser,)
 
-    @extend_schema(request=MarkItemAvailableSerializer, responses=OrderSerializer)
-    def patch(self, request: Request, order_id: str, item_id: str) -> Response:
+    @extend_schema(request=StaffOrderItemsSerializer, responses=OrderSerializer)
+    def patch(self, request: Request, order_id: str) -> Response:
         order = get_object_or_404(Order, pk=order_id)
-        if order.status != OrderStatus.AWAITING_CONFIRMATION:
-            detail = "This order's items can no longer be marked."
-            return Response({"detail": detail}, status=status.HTTP_400_BAD_REQUEST)
-        item = get_object_or_404(order.items, pk=item_id)
-        asked = MarkItemAvailableSerializer(data=request.data)
+        asked = StaffOrderItemsSerializer(data=request.data)
         asked.is_valid(raise_exception=True)
-        item.is_available = asked.validated_data["is_available"]
-        item.save(update_fields=["is_available"])
+        by_product = {
+            line["product"].pk: line["available"] for line in asked.validated_data["items"]
+        }
+        for order_item in order.items.filter(product_id__in=by_product):
+            order_item.available = by_product[order_item.product_id]
+            order_item.save(update_fields=["available"])
         return Response(OrderSerializer(order).data)
 
 
@@ -88,10 +93,10 @@ class ConfirmOrderView(APIView):
     permission_classes = (IsAdminUser,)
 
     @extend_schema(request=None, responses=OrderSerializer)
-    def post(self, request: Request, order_id: str) -> Response:
+    def post(self, _request: Request, order_id: str) -> Response:
         order = get_object_or_404(Order, pk=order_id)
         try:
-            services.confirm_order(order, base_url=_base_url(request))
+            services.confirm_order(order)
         except services.CheckoutError as error:
             return Response({"detail": str(error)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(OrderSerializer(order).data)
@@ -112,19 +117,6 @@ class MarkTransferReceivedView(APIView):
         return Response(OrderSerializer(order).data)
 
 
-class PaystackCallbackView(APIView):
-    """Where Paystack sends the customer's browser back after they pay or cancel."""
-
-    permission_classes = (AllowAny,)
-
-    @extend_schema(exclude=True)  # a redirect, not a page the frontend ever calls itself
-    def get(self, request: Request) -> HttpResponseRedirect:
-        reference = request.query_params.get("reference", "")
-        order = services.verify_and_mark_paid(reference)
-        destination = f"{_base_url(request)}/orders/{order.id}/" if order else _base_url(request)
-        return HttpResponseRedirect(destination)
-
-
 class PaystackWebhookView(APIView):
     """Paystack's own notice that a transaction finished. Checked by its signature."""
 
@@ -135,7 +127,7 @@ class PaystackWebhookView(APIView):
     def post(self, request: Request) -> Response:
         signature = request.headers.get("x-paystack-signature", "")
         if not paystack.signature_is_valid(body=request.body, signature=signature):
-            return Response(status=status.HTTP_401_UNAUTHORIZED)
+            return Response(status=status.HTTP_400_BAD_REQUEST)
         event: dict[str, Any] = request.data  # type: ignore[assignment]
         if event.get("event") == "charge.success":
             services.verify_and_mark_paid(event["data"]["reference"])

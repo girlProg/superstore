@@ -15,8 +15,6 @@ from typing import Any
 
 from django.conf import settings
 
-BASE_URL = "https://api.paystack.co"
-CURRENCY = "NGN"
 TIMEOUT = 15
 
 
@@ -32,38 +30,23 @@ class Initialized:
 
 @dataclass(frozen=True, slots=True)
 class Verified:
-    reference: str
     successful: bool
     amount: Decimal
-    currency: str
 
 
 def naira_to_kobo(amount: Decimal) -> int:
     return int((amount * 100).to_integral_value())
 
 
-def initialize_transaction(
-    *, email: str, amount: Decimal, reference: str, callback_url: str
-) -> Initialized:
-    payload = {
-        "email": email,
-        "amount": naira_to_kobo(amount),
-        "currency": CURRENCY,
-        "reference": reference,
-        "callback_url": callback_url,
-    }
+def initialize_transaction(*, email: str, amount: Decimal, reference: str) -> Initialized:
+    payload = {"email": email, "amount": naira_to_kobo(amount), "reference": reference}
     data = _call("POST", "/transaction/initialize", payload)
     return Initialized(reference=data["reference"], authorization_url=data["authorization_url"])
 
 
 def verify_transaction(reference: str) -> Verified:
     data = _call("GET", f"/transaction/verify/{reference}")
-    return Verified(
-        reference=data["reference"],
-        successful=data["status"] == "success",
-        amount=Decimal(data["amount"]) / 100,
-        currency=data["currency"],
-    )
+    return Verified(successful=data["status"] == "success", amount=Decimal(data["amount"]) / 100)
 
 
 def signature_is_valid(*, body: bytes, signature: str) -> bool:
@@ -74,8 +57,8 @@ def signature_is_valid(*, body: bytes, signature: str) -> bool:
 
 def _call(method: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
     body = json.dumps(payload).encode() if payload is not None else None
-    request = urllib.request.Request(  # noqa: S310 (api.paystack.co only, never an address a caller supplies)
-        f"{BASE_URL}{path}",
+    request = urllib.request.Request(  # noqa: S310 (settings.PAYSTACK_BASE_URL, never a caller-supplied address)
+        f"{settings.PAYSTACK_BASE_URL}{path}",
         data=body,
         method=method,
         headers={

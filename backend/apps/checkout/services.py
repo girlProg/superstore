@@ -12,32 +12,22 @@ from django.utils import timezone
 
 from apps.checkout import paystack
 from apps.checkout.emails import send_confirmed_total_email
-from apps.checkout.models import FulfilmentMode, Order, OrderItem, OrderStatus, PaymentMethod
-from apps.checkout.slots import SlotError, validate_slot
+from apps.checkout.models import Fulfilment, Order, OrderItem, OrderStatus, PaymentMethod
 from apps.store.models import StoreSettings
 
 
 class CheckoutError(Exception):
-    """The order could not be placed as asked."""
+    """The order could not be placed, confirmed or paid as asked."""
 
 
-def _store() -> StoreSettings:
+def store_settings() -> StoreSettings:
     return StoreSettings.objects.first() or StoreSettings()
 
 
-def _order_url(order: Order, *, base_url: str) -> str:
-    return f"{base_url}/orders/{order.id}/"
-
-
-def create_order(data: dict[str, Any], *, base_url: str) -> Order:
-    try:
-        validate_slot(data["delivery_at"], _store())
-    except SlotError as error:
-        raise CheckoutError(str(error)) from error
-
+def create_order(data: dict[str, Any]) -> Order:
     initial_status = (
         OrderStatus.AWAITING_CONFIRMATION
-        if data["fulfilment_mode"] == FulfilmentMode.CONFIRM_FIRST
+        if data["fulfilment"] == Fulfilment.CONFIRM_FIRST
         else OrderStatus.AWAITING_PAYMENT
     )
     subtotal = sum(
@@ -47,14 +37,15 @@ def create_order(data: dict[str, Any], *, base_url: str) -> Order:
     with transaction.atomic():
         order = Order.objects.create(
             status=initial_status,
-            fulfilment_mode=data["fulfilment_mode"],
+            fulfilment=data["fulfilment"],
             payment_method=data["payment_method"],
             customer_phone=data["phone"],
             customer_email=data.get("email", ""),
-            address_street=data["address"]["street"],
-            address_area=data["address"]["area"],
-            address_landmark=data["address"].get("landmark", ""),
-            delivery_at=data["delivery_at"],
+            street_address=data["address"]["street_address"],
+            area=data["address"]["area"],
+            landmark=data["address"].get("landmark", ""),
+            delivery_date=data["delivery_slot"]["date"],
+            delivery_start=data["delivery_slot"]["start"],
             subtotal=subtotal,
         )
         OrderItem.objects.bulk_create(
@@ -63,50 +54,47 @@ def create_order(data: dict[str, Any], *, base_url: str) -> Order:
                 product=line["product"],
                 name=line["product"].name,
                 size=line["product"].size,
-                unit_price=line["product"].price,
+                price=line["product"].price,
                 quantity=line["quantity"],
                 missing_item_choice=line["missing_item_choice"],
             )
             for line in data["items"]
         )
 
-    if (
-        order.fulfilment_mode == FulfilmentMode.PAY_NOW
-        and order.payment_method == PaymentMethod.PAYSTACK
-    ):
-        _initialize_payment(order, amount=order.subtotal, base_url=base_url)
+    if order.fulfilment == Fulfilment.PAY_NOW and order.payment_method == PaymentMethod.PAYSTACK:
+        _initialize_payment(order, amount=order.subtotal)
     return order
 
 
-def _initialize_payment(order: Order, *, amount: Decimal, base_url: str) -> None:
+def _initialize_payment(order: Order, *, amount: Decimal) -> None:
     # Paystack's API requires an email even when the ticket does not: Pay now asks for
     # none, so a placeholder tied to the order stands in until the owner says otherwise.
-    email = order.customer_email or f"order-{order.number.lower()}@paystack.invalid"
+    email = order.customer_email or f"order-{order.reference.lower()}@paystack.invalid"
     initialized = paystack.initialize_transaction(
-        email=email,
-        amount=amount,
-        reference=f"superstore-{order.id}",
-        callback_url=f"{base_url}/api/v1/payments/paystack/callback/",
+        email=email, amount=amount, reference=order.paystack_reference
     )
-    order.paystack_reference = initialized.reference
     order.paystack_authorization_url = initialized.authorization_url
-    order.save(update_fields=["paystack_reference", "paystack_authorization_url"])
+    order.save(update_fields=["paystack_authorization_url"])
 
 
-def confirm_order(order: Order, *, base_url: str) -> Order:
+def confirm_order(order: Order) -> Order:
     if order.status != OrderStatus.AWAITING_CONFIRMATION:
-        message = "This order has already been confirmed."
+        message = "This order is not waiting to be confirmed."
         raise CheckoutError(message)
+    if order.items.filter(available__isnull=True).exists():
+        message = "Every item must be marked available or missing first."
+        raise CheckoutError(message)
+
     confirmed_total = sum(
-        (item.line_total for item in order.items.filter(is_available=True)), start=Decimal(0)
+        (item.line_total for item in order.items.filter(available=True)), start=Decimal(0)
     )
     order.confirmed_total = confirmed_total
     order.status = OrderStatus.AWAITING_PAYMENT
     order.save(update_fields=["confirmed_total", "status"])
 
     if order.payment_method == PaymentMethod.PAYSTACK:
-        _initialize_payment(order, amount=confirmed_total, base_url=base_url)
-    send_confirmed_total_email(order, order_url=_order_url(order, base_url=base_url))
+        _initialize_payment(order, amount=confirmed_total)
+    send_confirmed_total_email(order)
     return order
 
 
@@ -130,8 +118,8 @@ def verify_and_mark_paid(reference: str) -> Order | None:
     order, is left alone.
     """
     try:
-        order = Order.objects.get(paystack_reference=reference)
-    except Order.DoesNotExist:
+        order = Order.objects.get(pk=reference)
+    except Order.DoesNotExist, ValueError, TypeError:
         return None
     if order.status == OrderStatus.PAID:
         return order
@@ -142,3 +130,22 @@ def verify_and_mark_paid(reference: str) -> Order | None:
     order.paid_at = timezone.now()
     order.save(update_fields=["status", "paid_at"])
     return order
+
+
+def payment_payload(order: Order) -> dict[str, str] | None:
+    if order.status == OrderStatus.AWAITING_CONFIRMATION:
+        return None
+    if order.payment_method == PaymentMethod.PAYSTACK:
+        return {
+            "method": PaymentMethod.PAYSTACK,
+            "authorization_url": order.paystack_authorization_url,
+            "reference": order.paystack_reference,
+        }
+    store = store_settings()
+    return {
+        "method": PaymentMethod.BANK_TRANSFER,
+        "bank": store.bank_name,
+        "account_name": store.bank_account_name,
+        "account_number": store.bank_account_number,
+        "reference": order.reference,
+    }
