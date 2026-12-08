@@ -11,6 +11,9 @@ from django.utils import timezone
 if TYPE_CHECKING:
     from datetime import date
 
+# A product's main photo plus this many extra ones (FR-17).
+MAX_EXTRA_PHOTOS = 7
+
 
 class Category(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
@@ -147,3 +150,38 @@ class Product(models.Model):
             return None
         percent_off = round((self.price - self.cut_price) / self.price * 100)
         return self.cut_price, percent_off
+
+
+class ProductPhoto(models.Model):
+    """An extra photo for a product, beyond its main one (FR-17).
+
+    Staff set the order these show in, after the main photo.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="extra_photos")
+    photo = models.ImageField(upload_to="products/")
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ("position",)
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                "product",
+                "position",
+                name="catalog_productphoto_product_position_unique",
+                violation_error_message="Two extra photos of one product cannot share an order.",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.product}, extra photo {self.position}"
+
+    def clean(self) -> None:
+        super().clean()
+        if self.product_id is None:
+            return
+        siblings = ProductPhoto.objects.filter(product_id=self.product_id).exclude(pk=self.pk)
+        if siblings.count() >= MAX_EXTRA_PHOTOS:
+            message = f"A product may have at most {MAX_EXTRA_PHOTOS} extra photos."
+            raise ValidationError(message)

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { Product, Store } from "../api/types";
 import { useRead } from "../api/useRead";
@@ -8,17 +8,91 @@ import { ProductPrice } from "../components/Price";
 import { ProductRow } from "../components/ProductCard";
 import { goBack } from "../router";
 
+// The dots below the photo track which one the customer has swiped to, and select one on tap.
+function PhotoDots({
+  count,
+  shown,
+  onSelect,
+}: {
+  count: number;
+  shown: number;
+  onSelect: (index: number) => void;
+}) {
+  if (count <= 1) return null;
+  return (
+    <div className="photo-dots" role="tablist" aria-label="Product photos">
+      {Array.from({ length: count }, (_, index) => (
+        <button
+          key={index}
+          type="button"
+          role="tab"
+          aria-selected={index === shown}
+          aria-label={`Photo ${String(index + 1)} of ${String(count)}`}
+          className={index === shown ? "photo-dot photo-dot-shown" : "photo-dot"}
+          onClick={() => {
+            onSelect(index);
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+const SWIPE_THRESHOLD = 24;
+
+function ProductPhotos({ name, photos }: { name: string; photos: string[] }) {
+  const [shown, setShown] = useState(0);
+  const scroller = useRef<HTMLDivElement>(null);
+  const dragStartX = useRef<number | null>(null);
+  if (photos.length === 0) {
+    return (
+      <div className="product-photo">
+        <span className="tile-name">{name}</span>
+      </div>
+    );
+  }
+  const goTo = (index: number) => {
+    const node = scroller.current;
+    if (node === null) return;
+    const bounded = Math.max(0, Math.min(photos.length - 1, index));
+    node.scrollTo({ left: bounded * node.clientWidth, behavior: "smooth" });
+    setShown(bounded);
+  };
+  return (
+    <div className="product-photo">
+      <div
+        className="photo-scroller"
+        ref={scroller}
+        onScroll={(event) => {
+          const { scrollLeft, clientWidth } = event.currentTarget;
+          setShown(Math.round(scrollLeft / clientWidth));
+        }}
+        onPointerDown={(event) => {
+          dragStartX.current = event.clientX;
+        }}
+        onPointerUp={(event) => {
+          const startX = dragStartX.current;
+          dragStartX.current = null;
+          if (startX === null) return;
+          const moved = startX - event.clientX;
+          if (moved > SWIPE_THRESHOLD) goTo(shown + 1);
+          else if (moved < -SWIPE_THRESHOLD) goTo(shown - 1);
+        }}
+      >
+        {photos.map((photo, index) => (
+          <img key={photo} src={photo} alt={index === 0 ? name : ""} draggable={false} />
+        ))}
+      </div>
+      <PhotoDots count={photos.length} shown={shown} onSelect={goTo} />
+    </div>
+  );
+}
+
 function ProductArticle({ product }: { product: Product }) {
-  const { name, size, photo, out_of_stock: out } = product;
+  const { name, size, photos, out_of_stock: out } = product;
   return (
     <article className={out ? "product product-out" : "product"}>
-      <div className="product-photo">
-        {photo === null ? (
-          <span className="tile-name">{name}</span>
-        ) : (
-          <img src={photo} alt={name} />
-        )}
-      </div>
+      <ProductPhotos name={name} photos={photos} />
       <h1>{name}</h1>
       <p className="product-price">
         <ProductPrice product={product} />

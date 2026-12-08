@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import { createElement } from "react";
 
 import type {
+  ProductPhoto,
   Banner,
   Category,
   Fulfilment,
@@ -31,6 +32,7 @@ export const PUFFS: Product = {
   size: "Big",
   price: "1700.50",
   photo: null,
+  photos: [],
   category: SNACKS.id,
   group: null,
   out_of_stock: false,
@@ -86,6 +88,11 @@ interface Answers {
   categories?: Category[];
   products?: Product[];
   banners?: Banner[];
+  // A product's own page lists every photo it has; a test that cares about more
+  // than the main one gives them here, keyed by the product's id.
+  photos?: Record<string, string[]>;
+  // A product's own extra photos in the dashboard, keyed by the product's id.
+  extraPhotos?: Record<string, ProductPhoto[]>;
   groups?: (Group & { category: string })[];
   // The code a customer is sent, checked by the sign-in screen's own mock.
   code?: string;
@@ -102,12 +109,16 @@ function reply(body: unknown, status = 200): Promise<Response> {
   return Promise.resolve(new Response(JSON.stringify(body), { status }));
 }
 
-function list(address: string, products: Product[]): Promise<Response> {
+function list(
+  address: string,
+  products: Product[],
+  photosOf: (product: Product) => string[],
+): Promise<Response> {
   const category = new URL(address, "http://localhost").searchParams.get("category");
   if (category !== null && !/^[0-9a-f-]{36}$/.test(category)) {
     return reply({ category: ["Must be a valid UUID."] }, 400);
   }
-  return reply(products);
+  return reply(products.map((product) => ({ ...product, photos: photosOf(product) })));
 }
 
 interface SentItem {
@@ -499,6 +510,156 @@ function bannerResponse(
   return match === null ? null : bannerChanged(match, init, shop);
 }
 
+function photoListRead(
+  address: string,
+  photos: Record<string, ProductPhoto[]>,
+): Promise<Response> | undefined {
+  const match = /^\/api\/v1\/products\/([^/]+)\/photos\/$/.exec(address);
+  if (match === null) return undefined;
+  const own = photos[match[1] ?? ""] ?? [];
+  return reply([...own].sort((left, right) => left.position - right.position));
+}
+
+interface PhotoShop {
+  photos: Record<string, ProductPhoto[]>;
+  sent: Sent[];
+  answers: Answers;
+}
+
+let photoSeq = 0;
+
+function photoCreated(
+  productId: string,
+  address: string,
+  init: RequestInit,
+  shop: PhotoShop,
+): Promise<Response> {
+  const form = formBody(init);
+  shop.sent.push({ address, token: new Headers(init.headers).get("X-CSRFToken"), body: form });
+  const { refusal } = shop.answers;
+  if (refusal) return reply(refusal.body, refusal.status);
+  if (form === null) return reply({ detail: "Bad request." }, 400);
+  const list = shop.photos[productId] ?? [];
+  photoSeq += 1;
+  const id = `0199b000-0000-7000-9200-${String(photoSeq).padStart(12, "0")}`;
+  const file = form.get("photo");
+  const picture = file instanceof File ? `/media/generated/${file.name}` : "";
+  const created: ProductPhoto = { id, photo: picture, position: list.length };
+  shop.photos[productId] = [...list, created];
+  return reply(created, 201);
+}
+
+function photoDeleted(
+  productId: string,
+  id: string,
+  address: string,
+  token: string | null,
+  shop: PhotoShop,
+): Promise<Response> {
+  shop.sent.push({ address, token, body: null });
+  const list = shop.photos[productId] ?? [];
+  const removed = list.find((photo) => photo.id === id);
+  const without = list.filter((photo) => photo.id !== id);
+  shop.photos[productId] = without.map((photo) =>
+    removed !== undefined && photo.position > removed.position
+      ? { ...photo, position: photo.position - 1 }
+      : photo,
+  );
+  return noContent();
+}
+
+function swapped(list: ProductPhoto[], index: number, target: number): ProductPhoto[] {
+  if (index === -1 || target < 0 || target >= list.length) return list;
+  const a = list[index];
+  const b = list[target];
+  if (a === undefined || b === undefined) return list;
+  return list.map((photo) => {
+    if (photo.id === a.id) return { ...a, position: b.position };
+    if (photo.id === b.id) return { ...b, position: a.position };
+    return photo;
+  });
+}
+
+function photoMoved(
+  productId: string,
+  id: string,
+  address: string,
+  init: RequestInit,
+  shop: PhotoShop,
+): Promise<Response> {
+  const body = jsonBody(init);
+  const token = new Headers(init.headers).get("X-CSRFToken");
+  shop.sent.push({ address, token, body });
+  const { refusal } = shop.answers;
+  if (refusal) return reply(refusal.body, refusal.status);
+  const list = shop.photos[productId] ?? [];
+  const direction = isRecord(body) && body["direction"] === "up" ? "up" : "down";
+  const index = list.findIndex((photo) => photo.id === id);
+  const target = direction === "up" ? index - 1 : index + 1;
+  const updated = swapped(list, index, target);
+  shop.photos[productId] = updated;
+  return reply([...updated].sort((left, right) => left.position - right.position));
+}
+
+function photoCreateResponse(
+  address: string,
+  init: RequestInit,
+  shop: PhotoShop,
+): Promise<Response> | null {
+  const match = /^\/api\/v1\/products\/([^/]+)\/photos\/$/.exec(address);
+  if (match === null || init.method !== "POST") return null;
+  return photoCreated(match[1] ?? "", address, init, shop);
+}
+
+function photoMoveResponse(
+  address: string,
+  init: RequestInit,
+  shop: PhotoShop,
+): Promise<Response> | null {
+  const match = /^\/api\/v1\/products\/([^/]+)\/photos\/([^/]+)\/move\/$/.exec(address);
+  if (match === null || init.method !== "PATCH") return null;
+  return photoMoved(match[1] ?? "", match[2] ?? "", address, init, shop);
+}
+
+function photoDeleteResponse(
+  address: string,
+  init: RequestInit,
+  shop: PhotoShop,
+): Promise<Response> | null {
+  const match = /^\/api\/v1\/products\/([^/]+)\/photos\/([^/]+)\/$/.exec(address);
+  if (match === null || init.method !== "DELETE") return null;
+  const token = new Headers(init.headers).get("X-CSRFToken");
+  return photoDeleted(match[1] ?? "", match[2] ?? "", address, token, shop);
+}
+
+function photoResponse(
+  address: string,
+  init: RequestInit | undefined,
+  shop: PhotoShop,
+): Promise<Response> | null {
+  if (init === undefined) return null;
+  return (
+    photoCreateResponse(address, init, shop) ??
+    photoMoveResponse(address, init, shop) ??
+    photoDeleteResponse(address, init, shop)
+  );
+}
+
+// The reads that answer from what a test gave, or from what the dashboard changed.
+function managedRead(
+  address: string,
+  photos: Record<string, ProductPhoto[]>,
+  groups: (Group & { category: string })[] | undefined,
+  orders: Map<string, Order>,
+): Promise<Response> {
+  return (
+    photoListRead(address, photos) ??
+    groupsAnswer(address, groups ?? []) ??
+    orderAnswer(address, orders) ??
+    reply({ detail: "Not found." }, 404)
+  );
+}
+
 export function openShop(at: string, answers: Answers = {}): Sent[] {
   const sent: Sent[] = [];
   const store = answers.store ?? STORE;
@@ -508,6 +669,9 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
   if (answers.order !== undefined) orders.set(answers.order.id, answers.order);
 
   const banners = [...(answers.banners ?? [])];
+  const photos: Record<string, ProductPhoto[]> = { ...(answers.extraPhotos ?? {}) };
+  const photosOf = (product: Product): string[] =>
+    answers.photos?.[product.id] ?? (product.photo === null ? [] : [product.photo]);
   const fixed = fixedAnswers(store, answers);
   fixed.set("/api/v1/banners/", banners);
 
@@ -516,15 +680,11 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     // A product's own page answers from `products`, so a test that changes a product
     // (out of stock, say) sees that change there too, not only in a list.
     const detail = products.find((product) => address === `/api/v1/products/${product.id}/`);
-    if (detail !== undefined) return reply(detail);
+    if (detail !== undefined) return reply({ ...detail, photos: photosOf(detail) });
     if (address === "/api/v1/products/" || address.startsWith("/api/v1/products/?")) {
-      return list(address, products);
+      return list(address, products, photosOf);
     }
-    const groups = groupsAnswer(address, answers.groups ?? []);
-    if (groups !== undefined) return groups;
-    const order = orderAnswer(address, orders);
-    if (order !== undefined) return order;
-    return reply({ detail: "Not found." }, 404);
+    return managedRead(address, photos, answers.groups, orders);
   };
 
   const specialCases: ((address: string, init?: RequestInit) => Promise<Response> | null)[] = [
@@ -546,6 +706,7 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     },
     (address, init) =>
       init === undefined ? null : bannerResponse(address, init, { banners, sent, answers }),
+    (address, init) => photoResponse(address, init, { photos, sent, answers }),
   ];
 
   vi.stubGlobal("fetch", (address: string, init?: RequestInit) => {

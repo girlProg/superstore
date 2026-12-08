@@ -16,4 +16,19 @@ urlpatterns = [
         views.SimilarProductList.as_view(),
         name="similar-products",
     ),
+    path(
+        "products/<uuid:pk>/photos/",
+        views.ProductPhotoList.as_view(),
+        name="product-photos",
+    ),
+    path(
+        "products/<uuid:product_pk>/photos/<uuid:pk>/",
+        views.ProductPhotoDetail.as_view(),
+        name="product-photo",
+    ),
+    path(
+        "products/<uuid:product_pk>/photos/<uuid:pk>/move/",
+        views.ProductPhotoMove.as_view(),
+        name="product-photo-move",
+    ),
 ]

@@ -22,6 +22,7 @@ function product(partial: Partial<Product> & { id: string; name: string }): Prod
     size: "",
     price: "200.00",
     photo: null,
+    photos: [],
     category: DAIRY.id,
     group: null,
     out_of_stock: false,
