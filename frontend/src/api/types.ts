@@ -9,3 +9,7 @@ export type Session = components["schemas"]["Session"];
 export type Week = components["schemas"]["Week"];
 export type Day = keyof Week;
 export type HeaderColour = components["schemas"]["HeaderEnum"];
+export type MissingItemChoice = components["schemas"]["MissingItemChoiceEnum"];
+export type BasketItemInput = components["schemas"]["BasketItemInput"];
+export type BasketLine = components["schemas"]["BasketLine"];
+export type Basket = components["schemas"]["Basket"];

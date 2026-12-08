@@ -8,7 +8,7 @@ import { productCount } from "../format";
 function Results({ typed }: { typed: string }) {
   const products = useRead<Product[]>(`/api/v1/products/?search=${encodeURIComponent(typed)}`);
   if (products.state !== "ready") {
-    return <Notice answers={[products]} />;
+    return <Notice answers={[products]} kind="grid" />;
   }
   if (products.data.length === 0) {
     return (

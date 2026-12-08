@@ -46,7 +46,7 @@ function Shelf() {
   const categories = useRead<Category[]>("/api/v1/categories/");
   const products = useRead<Product[]>("/api/v1/products/");
   if (categories.state !== "ready" || products.state !== "ready") {
-    return <Notice answers={[categories, products]} />;
+    return <Notice answers={[categories, products]} kind="home" />;
   }
   if (products.data.length === 0) {
     return <p className="notice">There are no products on the shelf yet.</p>;

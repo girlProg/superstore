@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+  "/api/v1/basket/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Prices a basket the phone holds. The server keeps no basket of its own. */
+    post: operations["basket_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/categories/": {
     parameters: {
       query?: never;
@@ -105,6 +122,33 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    Basket: {
+      items: components["schemas"]["BasketLine"][];
+      /** Format: decimal */
+      subtotal: string;
+    };
+    /** @description One item as the phone sends it: what to price, not what it costs. */
+    BasketItemInput: {
+      /** Format: uuid */
+      product: string;
+      quantity: number;
+      missing_item_choice: components["schemas"]["MissingItemChoiceEnum"];
+    };
+    /** @description One priced item: the shelf's details, never what the phone sent for them. */
+    BasketLine: {
+      /** Format: uuid */
+      product: string;
+      name: string;
+      size: string;
+      readonly photo: string | null;
+      /** Format: decimal */
+      price: string;
+      quantity: number;
+      missing_item_choice: components["schemas"]["MissingItemChoiceEnum"];
+    };
+    BasketRequest: {
+      items: components["schemas"]["BasketItemInput"][];
+    };
     Category: {
       /** Format: uuid */
       readonly id: string;
@@ -126,6 +170,13 @@ export interface components {
     Look: {
       header: components["schemas"]["HeaderEnum"];
     };
+    /**
+     * @description * `swap` - swap
+     *     * `refund` - refund
+     *     * `ask` - ask
+     * @enum {string}
+     */
+    MissingItemChoiceEnum: "swap" | "refund" | "ask";
     PatchedStore: {
       name?: string;
       address?: string;
@@ -188,6 +239,31 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  basket_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BasketRequest"];
+        "application/x-www-form-urlencoded": components["schemas"]["BasketRequest"];
+        "multipart/form-data": components["schemas"]["BasketRequest"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Basket"];
+        };
+      };
+    };
+  };
   categories_list: {
     parameters: {
       query?: never;
