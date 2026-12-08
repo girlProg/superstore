@@ -34,7 +34,10 @@ class StockLevelFilter(admin.SimpleListFilter):
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin[Category]):
+    list_display = ("name", "order")
+    list_editable = ("order",)
     search_fields = ("name",)
+    fields = ("name", "photo", "order")
 
 
 @admin.register(Product)

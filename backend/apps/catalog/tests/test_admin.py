@@ -12,7 +12,7 @@ from PIL import Image
 from pytest_django import Settings
 
 from apps.accounts.tests.factories import UserFactory
-from apps.catalog.models import Product
+from apps.catalog.models import Category, Product
 from apps.catalog.tests.factories import CategoryFactory, ProductFactory
 
 pytestmark = pytest.mark.django_db
@@ -157,3 +157,38 @@ def test_staff_filter_the_list_by_stock_level(
     ProductFactory.create(name="Table salt", stock_level=0)
 
     assert listed(staff_client, stock_level=choice) == names
+
+
+# FR-13: staff set the order categories show in, from the admin's category list.
+
+
+def test_a_categorys_order_changed_in_the_list_is_read_back(staff_client: Client) -> None:
+    category = CategoryFactory.create(order=1)
+    list_url = reverse("admin:catalog_category_changelist")
+
+    response = staff_client.post(
+        list_url,
+        {
+            "form-TOTAL_FORMS": "1",
+            "form-INITIAL_FORMS": "1",
+            "form-0-id": str(category.id),
+            "form-0-order": "5",
+            "_save": "Save",
+        },
+    )
+
+    assert response.status_code == 302
+    category.refresh_from_db()
+    assert category.order == 5
+
+
+def test_staff_add_a_category_with_a_photo(staff_client: Client, media_root: Path) -> None:
+    response = staff_client.post(
+        reverse("admin:catalog_category_add"),
+        {"name": "Dairy and eggs", "photo": a_photo(), "order": "1"},
+    )
+
+    assert response.status_code == 302
+    category = Category.objects.get()
+    assert category.photo.name == "categories/cheese-puffs.png"
+    assert (media_root / "categories" / "cheese-puffs.png").is_file()
