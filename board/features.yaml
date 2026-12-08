@@ -174,13 +174,23 @@ tickets:
     title: Checkout and payment
     module: checkout
     risk: high
-    status: draft
+    status: ready
     requirement: >-
-      A customer gives a delivery address and time, and pays for the basket. How payment is
-      taken is still to be decided.
+      A customer gives a delivery address and time, and either pays for the basket at once or
+      asks the store to confirm what it has first and pays the confirmed total.
     test: >-
-      A basket with a delivery address and time can be paid, and the payment is recorded
-      against the order.
+      A basket with a delivery address and time becomes an order that is paid at once, or that
+      the store confirms and the customer then pays; the payment is recorded against the order.
+    notes:
+      - "Needs FR-04 first. Reference: the checkout in reference picture 11, without the map, the pin, the priority slot, the gift row and delivery photos. The basket screen gains its Go to checkout button."
+      - "No sign-in. The customer gives a phone number, which is required, and an email address, which is required only for Confirm first so the store can tell them the confirmed total. Accounts arrive with FR-03."
+      - "The address is typed: street address, area, and a landmark or directions line. Delivery time is a one-hour slot within the store's opening hours, today or tomorrow, starting from the next full hour."
+      - "The customer picks how to finish. Pay now: they pay the basket total at checkout, and missing items follow each item's missing-item choice afterwards. Confirm first: the order waits while staff check every item; staff mark each one available or missing and confirm; the customer is emailed the confirmed total with a link to pay it."
+      - "Two ways to pay, for either flow. Paystack (cards, bank transfer and USSD), called from the backend through its REST API with no SDK, with test keys only; a live key waits until the owner says so. Or a bank transfer to the account the store admin sets in the dashboard (bank, account name, account number): the customer sees the account and the order reference, and staff mark the transfer received."
+      - "Every amount comes from the server. A Paystack payment counts only after the backend has verified it with Paystack, and the webhook is checked with the Paystack signature."
+      - "Each order has a short reference and a page the customer reaches by a private link, shown at checkout and in the email, with its status: awaiting confirmation, awaiting payment, paid."
+      - "Staff see orders in the dashboard, confirm a Confirm first order item by item, and mark a bank transfer received. The full shopper's pick list and swaps are FR-06."
+      - "Out of this ticket: the delivery fee (FR-14; the checkout shows the subtotal as the total until then), refunds and price differences (FR-07), order tracking past paid (FR-08), sign-in (FR-03) and text messages."
 
   - id: FR-06
     title: Shopper's list
