@@ -103,6 +103,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/products/{id}/photos/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Staff add extra photos to a product's form and see them in order (FR-17). */
+    get: operations["products_photos_list"];
+    put?: never;
+    /** @description Staff add extra photos to a product's form and see them in order (FR-17). */
+    post: operations["products_photos_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/products/{id}/similar/": {
     parameters: {
       query?: never;
@@ -118,6 +136,39 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/{product_pk}/photos/{id}/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["products_photos_retrieve"];
+    put?: never;
+    post?: never;
+    delete: operations["products_photos_destroy"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/{product_pk}/photos/{id}/move/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** @description Swaps an extra photo with its neighbour above or below (FR-17). */
+    patch: operations["products_photos_move_partial_update"];
     trace?: never;
   };
   "/api/v1/session/": {
@@ -209,6 +260,12 @@ export interface components {
       closes: string;
     };
     /**
+     * @description * `up` - up
+     *     * `down` - down
+     * @enum {string}
+     */
+    DirectionEnum: "up" | "down";
+    /**
      * @description * `red` - Red
      *     * `green` - Green
      *     * `white` - White
@@ -238,6 +295,9 @@ export interface components {
       ends?: string;
       /** @description Staff set the order banners show in. Lower shows first. */
       position?: number;
+    };
+    PatchedProductPhotoMove: {
+      direction?: components["schemas"]["DirectionEnum"];
     };
     PatchedStore: {
       name?: string;
@@ -269,6 +329,14 @@ export interface components {
       /** Format: uuid */
       readonly category: string;
       readonly out_of_stock: boolean;
+    };
+    /** @description An extra photo, for staff to add, reorder and delete on the product form (FR-17). */
+    ProductPhoto: {
+      /** Format: uuid */
+      readonly id: string;
+      /** Format: uri */
+      photo: string;
+      readonly position: number;
     };
     Session: {
       is_staff: boolean;
@@ -501,6 +569,54 @@ export interface operations {
       };
     };
   };
+  products_photos_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductPhoto"][];
+        };
+      };
+    };
+  };
+  products_photos_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProductPhoto"];
+        "application/x-www-form-urlencoded": components["schemas"]["ProductPhoto"];
+        "multipart/form-data": components["schemas"]["ProductPhoto"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductPhoto"];
+        };
+      };
+    };
+  };
   products_similar_list: {
     parameters: {
       query?: never;
@@ -518,6 +634,77 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Product"][];
+        };
+      };
+    };
+  };
+  products_photos_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        product_pk: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductPhoto"];
+        };
+      };
+    };
+  };
+  products_photos_destroy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        product_pk: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  products_photos_move_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        product_pk: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["PatchedProductPhotoMove"];
+        "application/x-www-form-urlencoded": components["schemas"]["PatchedProductPhotoMove"];
+        "multipart/form-data": components["schemas"]["PatchedProductPhotoMove"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductPhoto"][];
         };
       };
     };

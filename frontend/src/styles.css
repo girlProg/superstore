@@ -691,6 +691,94 @@ h1 {
   opacity: 0.5;
 }
 
+/* FR-17: the dashboard's Product photos section. */
+.photo-picker {
+  position: relative;
+  padding: 0 16px;
+}
+
+.photo-picker-results {
+  position: absolute;
+  z-index: 1;
+  width: calc(100% - 32px);
+  margin-top: 4px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 12%);
+}
+
+.photo-picker-results button {
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.photo-form {
+  padding: 0 16px;
+}
+
+.photo-form-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.photo-form-preview {
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.photo-form-blank {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
+  background: var(--tile);
+  font-size: 0.75rem;
+}
+
+.photo-form-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.photo-form-extra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.photo-form-extra-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.photo-form-move {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+
+.photo-form-move:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* Search results have no visible heading to hold the count off the header. */
 .unseen + .count {
   padding-top: 18px;

@@ -14,3 +14,4 @@ export type BasketItemInput = components["schemas"]["BasketItemInput"];
 export type BasketLine = components["schemas"]["BasketLine"];
 export type Basket = components["schemas"]["Basket"];
 export type Banner = Required<components["schemas"]["Banner"]>;
+export type ProductPhoto = Required<components["schemas"]["ProductPhoto"]>;

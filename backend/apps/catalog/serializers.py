@@ -1,10 +1,13 @@
-from typing import ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.catalog.models import Category, Product
-from apps.pictures import small_copy_url
+from apps.catalog.models import MAX_EXTRA_PHOTOS, Category, Product, ProductPhoto
+from apps.pictures import CARD_EDGE, small_copy_url
+
+if TYPE_CHECKING:
+    from django.core.files.base import File
 
 
 class CategorySerializer(serializers.ModelSerializer[Category]):
@@ -52,3 +55,34 @@ class ProductSerializer(serializers.ModelSerializer[Product]):
 class ShelfQuerySerializer(serializers.Serializer[None]):
     category = serializers.UUIDField(required=False)
     search = serializers.CharField(required=False, allow_blank=True)
+
+
+class ProductPhotoPictureField(serializers.ImageField):
+    """Written as the uploaded file; read as the small copy's address."""
+
+    @extend_schema_field({"type": "string", "nullable": True})
+    def to_representation(self, value: File[Any]) -> str | None:
+        return small_copy_url(value, CARD_EDGE)  # type: ignore[arg-type]
+
+
+class ProductPhotoSerializer(serializers.ModelSerializer[ProductPhoto]):
+    """An extra photo, for staff to add, reorder and delete on the product form (FR-17)."""
+
+    photo = ProductPhotoPictureField()
+
+    class Meta:
+        model = ProductPhoto
+        fields: ClassVar = ["id", "photo", "position"]
+        read_only_fields: ClassVar = ["id", "position"]
+
+    def create(self, validated_data: dict[str, Any]) -> ProductPhoto:
+        product: Product = self.context["product"]
+        position = product.extra_photos.count()
+        if position >= MAX_EXTRA_PHOTOS:
+            message = f"A product may have at most {MAX_EXTRA_PHOTOS} extra photos."
+            raise serializers.ValidationError({"photo": message})
+        return ProductPhoto.objects.create(product=product, position=position, **validated_data)
+
+
+class ProductPhotoMoveSerializer(serializers.Serializer[None]):
+    direction = serializers.ChoiceField(choices=("up", "down"))
