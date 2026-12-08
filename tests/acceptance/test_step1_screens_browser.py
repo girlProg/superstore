@@ -203,7 +203,7 @@ def test_a_photo_shows_as_a_small_copy_and_a_product_without_one_shows_a_named_t
     assert 0 < loaded_width(page.get_by_role("img", name=re.compile("Cheese puffs"))) <= 1080
 
 
-def test_the_shop_screens_only_read_and_download_no_font(page: Page) -> None:
+def test_the_shop_screens_only_read_and_download_no_font_but_figtree(page: Page) -> None:
     add("Snacks", "Cheese puffs")
     writes: list[str] = []
     fonts: list[str] = []
@@ -228,7 +228,7 @@ def test_the_shop_screens_only_read_and_download_no_font(page: Page) -> None:
     page.wait_for_load_state("networkidle")
 
     assert writes == []
-    assert fonts == []
+    assert [url for url in fonts if "/s/figtree/" not in url] == []
 
 
 @pytest.mark.parametrize("colour", ["red", "green", "white"])

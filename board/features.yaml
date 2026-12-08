@@ -129,7 +129,7 @@ tickets:
       - "Prices show kobo only when a price has kobo: 700 shows as 700, and 700.50 shows as 700.50."
       - "Search matches part of a name, ignoring capitals. Its results use the product cards from reference picture 02, since no picture shows a search page."
       - "Photos are sent as small copies, not the full file, so pages load quickly on a phone."
-      - "The app uses the phone's system fonts, not a font download."
+      - "The app uses one downloaded font, Figtree, for all its text, and downloads no other font."
       - "The product page shows the photo, name, size, price and the out-of-stock mark. It has no add to basket button yet; FR-04 adds it."
       - "These screens are read only. Nothing on them writes to the system."
       - "The store's name, logo and header colour come from the store settings, never from the code."
