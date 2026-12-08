@@ -264,7 +264,7 @@ test("payment method can be switched to bank transfer and back to Paystack", asy
   expect(screen.getByRole("radio", { name: /Paystack/ })).toBeChecked();
 });
 
-test("choosing bank transfer before the store has set its details says so", async () => {
+test("bank transfer is not offered until the store has set its details", async () => {
   openShop("/", {
     products: [PUFFS],
     store: {
@@ -281,9 +281,8 @@ test("choosing bank transfer before the store has set its details says so", asyn
   await addPuffsAndGoToCheckout();
   await screen.findByRole("heading", { name: "Checkout" });
 
-  fireEvent.click(screen.getByRole("radio", { name: /Bank transfer/ }));
-
-  expect(await screen.findByText("The store has not set its bank details yet.")).toBeVisible();
+  expect(screen.queryByRole("radio", { name: /Bank transfer/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: /Paystack/ })).toBeChecked();
 });
 
 test("a landmark or directions line can be given, though it is not required", async () => {

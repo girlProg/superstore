@@ -60,6 +60,11 @@ class CheckoutSerializer(serializers.Serializer[Any]):
             raise serializers.ValidationError({"email": message})
         store: StoreSettings = self.context["store"]
 
+        has_bank_details = store.bank_name and store.bank_account_name and store.bank_account_number
+        if attrs["payment_method"] == PaymentMethod.BANK_TRANSFER and not has_bank_details:
+            message = "The store has not set its bank details yet."
+            raise serializers.ValidationError({"payment_method": message})
+
         slot = attrs["delivery_slot"]
         if not slots.is_offered(date=slot["date"], start=slot["start"], store=store):
             message = "This delivery slot is not currently offered."

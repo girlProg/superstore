@@ -139,9 +139,11 @@ function FulfilmentFields({
 
 function PaymentFields({
   paymentMethod,
+  bankTransferAvailable,
   onChoose,
 }: {
   paymentMethod: PaymentMethod;
+  bankTransferAvailable: boolean;
   onChoose: (paymentMethod: PaymentMethod) => void;
 }) {
   return (
@@ -159,20 +161,22 @@ function PaymentFields({
         <span className="option-title">Paystack</span>
         <span className="option-hint">Card, bank transfer or USSD.</span>
       </label>
-      <label className="option">
-        <input
-          type="radio"
-          name="payment_method"
-          checked={paymentMethod === "bank_transfer"}
-          onChange={() => {
-            onChoose("bank_transfer");
-          }}
-        />
-        <span className="option-title">Bank transfer</span>
-        <span className="option-hint">
-          Transfer to the store's account and staff mark it received.
-        </span>
-      </label>
+      {bankTransferAvailable && (
+        <label className="option">
+          <input
+            type="radio"
+            name="payment_method"
+            checked={paymentMethod === "bank_transfer"}
+            onChange={() => {
+              onChoose("bank_transfer");
+            }}
+          />
+          <span className="option-title">Bank transfer</span>
+          <span className="option-hint">
+            Transfer to the store's account and staff mark it received.
+          </span>
+        </label>
+      )}
     </fieldset>
   );
 }
@@ -222,11 +226,6 @@ function EmailField({ form, onChange }: { form: FormState; onChange: (email: str
       />
     </label>
   );
-}
-
-function BankDetailsHint({ store, paymentMethod }: { store: Store; paymentMethod: PaymentMethod }) {
-  if (paymentMethod !== "bank_transfer" || store.bank_transfer.bank !== "") return null;
-  return <p className="hint">The store has not set its bank details yet.</p>;
 }
 
 function OrderSummaryRow({ pricing }: { pricing: PricingAnswer }) {
@@ -334,11 +333,11 @@ function CheckoutForm({ store }: { store: Store }) {
       />
       <PaymentFields
         paymentMethod={form.paymentMethod}
+        bankTransferAvailable={store.bank_transfer.bank !== ""}
         onChoose={(paymentMethod) => {
           change({ paymentMethod });
         }}
       />
-      <BankDetailsHint store={store} paymentMethod={form.paymentMethod} />
       <OrderSummaryRow pricing={pricing} />
       <p className="told" role="status">
         {outcome.state === "told" ? outcome.words : ""}
