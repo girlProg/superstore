@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.basket",
     "apps.catalog",
+    "apps.customers",
     "apps.store",
 ]
 
@@ -87,6 +88,13 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 REDIS_URL = env.str("REDIS_URL")
 CELERY_BROKER_URL = REDIS_URL
+
+# Phone one-time codes (FR-03), sent through Termii's REST API, no SDK. Empty until the
+# owner gives a live key: until then a code is logged instead of sent, the same way the
+# console email backend stands in for real mail.
+TERMII_API_KEY = env.str("TERMII_API_KEY", default="")
+TERMII_SENDER_ID = env.str("TERMII_SENDER_ID", default="")
+TERMII_BASE_URL = env.str("TERMII_BASE_URL", default="https://api.ng.termii.com")
 CELERY_TIMEZONE = TIME_ZONE
 
 REST_FRAMEWORK = {
