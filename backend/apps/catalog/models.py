@@ -1,10 +1,15 @@
 import uuid
 from decimal import Decimal
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
+from django.utils import timezone
+
+if TYPE_CHECKING:
+    from datetime import date
 
 
 class Category(models.Model):
@@ -43,6 +48,17 @@ class Product(models.Model):
     photo = models.ImageField(upload_to="products/", blank=True)
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
     stock_level = models.PositiveIntegerField(default=0, help_text="How many are on the shelf.")
+    cut_price = models.DecimalField(
+        "cut price (₦)",
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0.01"))],
+        help_text="The shelf price while the cut is within its dates. Always less than price.",
+    )
+    cut_starts = models.DateField(null=True, blank=True, verbose_name="cut starts")
+    cut_ends = models.DateField(null=True, blank=True, verbose_name="cut ends")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -60,7 +76,41 @@ class Product(models.Model):
             models.CheckConstraint(
                 condition=models.Q(price__gt=0), name="catalog_product_price_above_zero"
             ),
+            models.CheckConstraint(
+                condition=models.Q(cut_price__isnull=True) | models.Q(cut_price__gt=0),
+                name="catalog_product_cut_price_above_zero",
+            ),
         ]
 
     def __str__(self) -> str:
         return f"{self.name}, {self.size}" if self.size else self.name
+
+    def clean(self) -> None:
+        super().clean()
+        cut_fields = (self.cut_price, self.cut_starts, self.cut_ends)
+        if any(value is not None for value in cut_fields) and not all(
+            value is not None for value in cut_fields
+        ):
+            message = "A price cut needs a cut price, a start date and an end date, all three."
+            raise ValidationError(message)
+        if self.cut_price is not None and self.price is not None and self.cut_price >= self.price:
+            raise ValidationError({"cut_price": "The cut price must be less than the old price."})
+        if (
+            self.cut_starts is not None
+            and self.cut_ends is not None
+            and self.cut_starts > self.cut_ends
+        ):
+            raise ValidationError({"cut_ends": "The end date cannot be before the start date."})
+
+    def active_cut(self, today: date | None = None) -> tuple[Decimal, int] | None:
+        """Return the cut price and the whole-number percentage off, while the cut is current.
+
+        None outside the cut's dates, or when the product has no cut at all.
+        """
+        if self.cut_price is None or self.cut_starts is None or self.cut_ends is None:
+            return None
+        today = today if today is not None else timezone.localdate()
+        if not (self.cut_starts <= today <= self.cut_ends):
+            return None
+        percent_off = round((self.price - self.cut_price) / self.price * 100)
+        return self.cut_price, percent_off

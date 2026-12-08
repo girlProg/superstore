@@ -540,6 +540,8 @@ export interface components {
       /** Format: uuid */
       readonly category: string;
       readonly out_of_stock: boolean;
+      readonly cut_price: string | null;
+      readonly percent_off: number | null;
     };
     SavedAddress: {
       /** Format: uuid */

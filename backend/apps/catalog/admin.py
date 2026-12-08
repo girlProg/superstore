@@ -56,6 +56,9 @@ class ProductAdmin(admin.ModelAdmin[Product]):
         "photo",
         "category",
         "stock_level",
+        "cut_price",
+        "cut_starts",
+        "cut_ends",
         "created_at",
         "updated_at",
     )
