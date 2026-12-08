@@ -61,7 +61,7 @@ async function fillAddressAndPhone(): Promise<void> {
 }
 
 async function chooseFirstSlot(): Promise<void> {
-  const slot = (await screen.findAllByRole("button", { name: /–/ }))[0];
+  const slot = (await screen.findAllByRole("button", { name: /^\d{2}:\d{2}/ }))[0];
   if (slot === undefined) throw new Error("No delivery slot button was offered.");
   fireEvent.click(slot);
 }
@@ -70,7 +70,7 @@ async function placeAConfirmFirstOrder(): Promise<void> {
   await fillAddressAndPhone();
   await chooseFirstSlot();
   fireEvent.click(screen.getByRole("radio", { name: /Confirm first/ }));
-  fireEvent.change(screen.getByLabelText("Email address"), {
+  fireEvent.change(screen.getByLabelText("Email"), {
     target: { value: "shopper@example.com" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Place order" }));
@@ -111,18 +111,28 @@ test("Confirm first needs an email address, which Pay now does not ask for", asy
   await fillAddressAndPhone();
   await chooseFirstSlot();
 
-  expect(screen.queryByLabelText("Email address")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("radio", { name: /Confirm first/ }));
 
-  expect(screen.getByRole("button", { name: "Place order" })).toBeDisabled();
-  expect(screen.getByLabelText("Email address")).toBeVisible();
-
-  fireEvent.change(screen.getByLabelText("Email address"), {
-    target: { value: "shopper@example.com" },
-  });
-
   expect(screen.getByRole("button", { name: "Place order" })).toBeEnabled();
+  expect(screen.getByLabelText("Email")).toBeVisible();
+});
+
+test("placing a Confirm first order with no email shows the store's refusal", async () => {
+  openShop("/", {
+    products: [PUFFS],
+    checkoutRefusal: { status: 400, body: { email: ["An email address is needed."] } },
+  });
+  await screen.findByRole("button", { name: "Add Cheese puffs" });
+  await addPuffsAndGoToCheckout();
+  await fillAddressAndPhone();
+  await chooseFirstSlot();
+  fireEvent.click(screen.getByRole("radio", { name: /Confirm first/ }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Place order" }));
+
+  expect(await screen.findByRole("status")).toHaveTextContent(/email/i);
 });
 
 test("placing a Pay now order by Paystack empties the basket, on its way out to pay", async () => {
@@ -229,7 +239,7 @@ test("an unpaid Paystack order offers its own pay link", async () => {
   openShop(`/orders/${order.id}`, { order });
 
   await screen.findByRole("heading", { name: "Order ABC123" });
-  expect(screen.getByRole("link", { name: "Pay with Paystack" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Continue to Paystack" })).toHaveAttribute(
     "href",
     "https://paystack.test/pay/ABC123",
   );
@@ -291,11 +301,9 @@ test("a landmark or directions line can be given, though it is not required", as
   await addPuffsAndGoToCheckout();
   await screen.findByRole("heading", { name: "Checkout" });
 
-  fireEvent.change(screen.getByLabelText("Landmark or directions (optional)"), {
+  fireEvent.change(screen.getByLabelText("Landmark or directions"), {
     target: { value: "Opposite the blue gate" },
   });
 
-  expect(screen.getByLabelText("Landmark or directions (optional)")).toHaveValue(
-    "Opposite the blue gate",
-  );
+  expect(screen.getByLabelText("Landmark or directions")).toHaveValue("Opposite the blue gate");
 });

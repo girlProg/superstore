@@ -12,12 +12,11 @@ import type {
 import { useRead } from "../api/useRead";
 import { clearBasket, useBasketItems, type BasketItems } from "../basket/store";
 import { toRequestItems, useBasketPricing, type PricingAnswer } from "../basket/useBasketPricing";
-import { externalRedirect, placeOrder, whyNotPlaced } from "../checkout/api";
+import { placeOrder, whyNotPlaced } from "../checkout/api";
 import { groupSlots } from "../checkout/slots";
 import { Link } from "../components/Link";
 import { Notice } from "../components/Notice";
 import { Price } from "../components/Price";
-import { clock } from "../format";
 import { goBack, navigate } from "../router";
 
 interface FormState {
@@ -83,7 +82,7 @@ function SlotPicker({
                     onChoose(slot.date, slot.start);
                   }}
                 >
-                  {clock(slot.start)}–{clock(slot.end)}
+                  {slot.start} to {slot.end}
                 </button>
               );
             })}
@@ -108,6 +107,7 @@ function FulfilmentFields({
         <input
           type="radio"
           name="fulfilment"
+          aria-label="Pay now"
           checked={fulfilment === "pay_now"}
           onChange={() => {
             onChoose("pay_now");
@@ -123,6 +123,7 @@ function FulfilmentFields({
         <input
           type="radio"
           name="fulfilment"
+          aria-label="Confirm first"
           checked={fulfilment === "confirm_first"}
           onChange={() => {
             onChoose("confirm_first");
@@ -130,7 +131,7 @@ function FulfilmentFields({
         />
         <span className="option-title">Confirm first</span>
         <span className="option-hint">
-          The store checks every item first, then emails the confirmed total to pay.
+          The store checks every item first, then sends the confirmed total to pay.
         </span>
       </label>
     </fieldset>
@@ -153,6 +154,7 @@ function PaymentFields({
         <input
           type="radio"
           name="payment_method"
+          aria-label="Paystack"
           checked={paymentMethod === "paystack"}
           onChange={() => {
             onChoose("paystack");
@@ -166,6 +168,7 @@ function PaymentFields({
           <input
             type="radio"
             name="payment_method"
+            aria-label="Bank transfer"
             checked={paymentMethod === "bank_transfer"}
             onChange={() => {
               onChoose("bank_transfer");
@@ -183,8 +186,7 @@ function PaymentFields({
 
 function isReady(form: FormState): boolean {
   if (form.streetAddress.trim() === "" || form.area.trim() === "") return false;
-  if (form.phone.trim() === "" || form.slotKey === null) return false;
-  return form.fulfilment !== "confirm_first" || form.email.trim() !== "";
+  return form.phone.trim() !== "" && form.slotKey !== null;
 }
 
 function toCheckoutInput(form: FormState, items: BasketItems): CheckoutInput | null {
@@ -201,14 +203,8 @@ function toCheckoutInput(form: FormState, items: BasketItems): CheckoutInput | n
   };
 }
 
-/** Where a placed order sends the shopper next: Paystack itself, or its own page. */
 function afterPlaced(order: Order): void {
   clearBasket();
-  const external = externalRedirect(order);
-  if (external !== null) {
-    window.location.assign(external);
-    return;
-  }
   navigate(`/orders/${order.id}`);
 }
 
@@ -216,9 +212,10 @@ function EmailField({ form, onChange }: { form: FormState; onChange: (email: str
   if (form.fulfilment !== "confirm_first") return null;
   return (
     <label>
-      Email address
       <input
         type="email"
+        aria-label="Email"
+        placeholder="you@example.com"
         value={form.email}
         onChange={(event) => {
           onChange(event.target.value);
@@ -288,7 +285,7 @@ function CheckoutForm({ store }: { store: Store }) {
           />
         </label>
         <label>
-          Landmark or directions (optional)
+          Landmark or directions
           <input
             value={form.landmark}
             maxLength={255}

@@ -44,7 +44,7 @@ function Payment({ order }: { order: Order }) {
   if (payment.method === "paystack") {
     return (
       <a className="main-button add-items" href={payment.authorization_url}>
-        Pay with Paystack
+        Continue to Paystack
       </a>
     );
   }
