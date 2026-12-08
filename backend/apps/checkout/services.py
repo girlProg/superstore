@@ -119,7 +119,7 @@ def verify_and_mark_paid(reference: str) -> Order | None:
     """
     try:
         order = Order.objects.get(pk=reference)
-    except Order.DoesNotExist, ValueError, TypeError:
+    except (Order.DoesNotExist, ValueError, TypeError):
         return None
     if order.status == OrderStatus.PAID:
         return order
