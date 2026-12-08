@@ -5,6 +5,7 @@ import { useRead } from "../api/useRead";
 import { Band, StoreMark } from "../components/Band";
 import { Link } from "../components/Link";
 import { Notice } from "../components/Notice";
+import { BannersSection } from "./BannersSection";
 import { StoreSettingsForm } from "./StoreSettingsForm";
 
 function SendToSignIn() {
@@ -21,6 +22,22 @@ interface Props {
   onSaved: (store: Store) => void;
 }
 
+function DashboardSection({ store, section, onSaved, token }: Props & { token: string }) {
+  switch (section) {
+    case "store":
+      return <StoreSettingsForm store={store} token={token} onSaved={onSaved} />;
+    case "banners":
+      return <BannersSection token={token} />;
+    default:
+      return (
+        <>
+          <h1>Dashboard</h1>
+          <p className="notice">Choose what to change from the menu.</p>
+        </>
+      );
+  }
+}
+
 export function Dashboard({ store, section, onSaved }: Props) {
   const session = useRead<Session>("/api/v1/session/");
   if (session.state !== "ready") {
@@ -29,7 +46,6 @@ export function Dashboard({ store, section, onSaved }: Props) {
   if (!session.data.is_staff) {
     return <SendToSignIn />;
   }
-  const onStore = section === "store";
   return (
     <>
       <Band store={store} className="band-dashboard">
@@ -42,20 +58,21 @@ export function Dashboard({ store, section, onSaved }: Props) {
         </div>
       </Band>
       <nav className="chips" aria-label="Dashboard menu">
-        <Link to="/dashboard/store" aria-current={onStore ? "page" : undefined}>
+        <Link to="/dashboard/store" aria-current={section === "store" ? "page" : undefined}>
           Store settings
+        </Link>
+        <Link to="/dashboard/banners" aria-current={section === "banners" ? "page" : undefined}>
+          Banners
         </Link>
         <Link to="/">View shop</Link>
       </nav>
       <main className="dashboard">
-        {onStore ? (
-          <StoreSettingsForm store={store} token={session.data.csrf_token} onSaved={onSaved} />
-        ) : (
-          <>
-            <h1>Dashboard</h1>
-            <p className="notice">Choose what to change from the menu.</p>
-          </>
-        )}
+        <DashboardSection
+          store={store}
+          section={section}
+          onSaved={onSaved}
+          token={session.data.csrf_token}
+        />
       </main>
     </>
   );

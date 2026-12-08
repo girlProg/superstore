@@ -161,14 +161,14 @@ export interface components {
       /** Format: uuid */
       readonly id: string;
       /** Format: uri */
-      photo: string;
+      picture: string;
       words: string;
       /** Format: date */
       starts: string;
       /** Format: date */
       ends: string;
       /** @description Staff set the order banners show in. Lower shows first. */
-      order?: number;
+      position?: number;
     };
     Basket: {
       items: components["schemas"]["BasketLine"][];
@@ -230,14 +230,14 @@ export interface components {
       /** Format: uuid */
       readonly id?: string;
       /** Format: uri */
-      photo?: string;
+      picture?: string;
       words?: string;
       /** Format: date */
       starts?: string;
       /** Format: date */
       ends?: string;
       /** @description Staff set the order banners show in. Lower shows first. */
-      order?: number;
+      position?: number;
     };
     PatchedStore: {
       name?: string;

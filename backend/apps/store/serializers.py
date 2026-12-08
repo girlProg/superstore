@@ -85,7 +85,7 @@ class StoreSerializer(serializers.ModelSerializer[StoreSettings]):
         }
 
 
-class BannerPhotoField(serializers.ImageField):
+class BannerPictureField(serializers.ImageField):
     """Written as the uploaded file; read as the small copy's address."""
 
     @extend_schema_field({"type": "string", "nullable": True})
@@ -97,11 +97,11 @@ class BannerPhotoField(serializers.ImageField):
 class BannerSerializer(serializers.ModelSerializer[Banner]):
     """A promo banner (FR-11). The view gives `photo_edge` for the small copy shown."""
 
-    photo = BannerPhotoField()
+    picture = BannerPictureField()
 
     class Meta:
         model = Banner
-        fields: ClassVar = ["id", "photo", "words", "starts", "ends", "order"]
+        fields: ClassVar = ["id", "picture", "words", "starts", "ends", "position"]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         starts = attrs.get("starts", getattr(self.instance, "starts", None))

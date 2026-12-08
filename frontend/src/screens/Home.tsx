@@ -32,7 +32,7 @@ function BannersRow() {
     <ul className="banner-row" aria-label="Promotions">
       {banners.data.map((banner) => (
         <li key={banner.id} className="banner-card">
-          <img src={banner.photo} alt="" />
+          <img src={banner.picture} alt={banner.words} />
           <p>{banner.words}</p>
         </li>
       ))}

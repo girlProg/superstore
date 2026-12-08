@@ -617,6 +617,52 @@ h1 {
   opacity: 0.5;
 }
 
+/* FR-11: the dashboard's Banners section, a form per banner plus one to add another. */
+.banner-forms {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.banner-form {
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.banner-form-preview {
+  width: 100%;
+  max-height: 140px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.banner-form-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.banner-form-buttons .main-button {
+  flex: 1;
+}
+
+.danger-button {
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: #b3261e;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger-button:disabled {
+  opacity: 0.5;
+}
+
 /* Search results have no visible heading to hold the count off the header. */
 .unseen + .count {
   padding-top: 18px;

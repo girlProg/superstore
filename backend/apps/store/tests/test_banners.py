@@ -44,7 +44,7 @@ def days(offset: int) -> str:
 
 def a_banner(**fields: object) -> Banner:
     values: dict[str, object] = {
-        "photo": a_photo(),
+        "picture": a_photo(),
         "words": "Half off cheese puffs",
         "starts": timezone.localdate() - timedelta(days=1),
         "ends": timezone.localdate() + timedelta(days=1),
@@ -74,8 +74,8 @@ def test_a_banner_outside_its_dates_is_hidden_from_a_customer(starts: int, ends:
 
 
 def test_banners_show_in_the_order_staff_set() -> None:
-    a_banner(words="Second", order=2)
-    a_banner(words="First", order=1)
+    a_banner(words="Second", position=2)
+    a_banner(words="First", position=1)
 
     response = APIClient().get(BANNERS)
 
@@ -95,7 +95,7 @@ def test_staff_see_every_banner_current_or_not(staff: APIClient) -> None:
 def test_a_customer_cannot_add_a_banner() -> None:
     response = APIClient().post(
         BANNERS,
-        {"photo": a_photo(), "words": "Deal", "starts": days(0), "ends": days(1)},
+        {"picture": a_photo(), "words": "Deal", "starts": days(0), "ends": days(1)},
         format="multipart",
     )
 
@@ -105,21 +105,26 @@ def test_a_customer_cannot_add_a_banner() -> None:
 def test_staff_add_a_banner_with_a_photo(staff: APIClient, media_root: Path) -> None:
     response = staff.post(
         BANNERS,
-        {"photo": a_photo(), "words": "Half off cheese puffs", "starts": days(0), "ends": days(1)},
+        {
+            "picture": a_photo(),
+            "words": "Half off cheese puffs",
+            "starts": days(0),
+            "ends": days(1),
+        },
         format="multipart",
     )
 
     assert response.status_code == 201, response.content
     banner = Banner.objects.get()
     assert banner.words == "Half off cheese puffs"
-    assert banner.photo.name == "banners/banner.png"
+    assert banner.picture.name == "banners/banner.png"
     assert (media_root / "banners" / "banner.png").is_file()
 
 
 def test_an_end_date_before_the_start_date_is_refused(staff: APIClient) -> None:
     response = staff.post(
         BANNERS,
-        {"photo": a_photo(), "words": "Deal", "starts": days(1), "ends": days(0)},
+        {"picture": a_photo(), "words": "Deal", "starts": days(1), "ends": days(0)},
         format="multipart",
     )
 
@@ -128,16 +133,16 @@ def test_an_end_date_before_the_start_date_is_refused(staff: APIClient) -> None:
     assert not Banner.objects.exists()
 
 
-def test_staff_change_a_banners_words_and_order(staff: APIClient) -> None:
-    banner = a_banner(order=1)
+def test_staff_change_a_banners_words_and_position(staff: APIClient) -> None:
+    banner = a_banner(position=1)
 
     response = staff.patch(
-        f"{BANNERS}{banner.pk}/", {"words": "New words", "order": 5}, format="json"
+        f"{BANNERS}{banner.pk}/", {"words": "New words", "position": 5}, format="json"
     )
 
     assert response.status_code == 200, response.content
     banner.refresh_from_db()
-    assert (banner.words, banner.order) == ("New words", 5)
+    assert (banner.words, banner.position) == ("New words", 5)
 
 
 def test_staff_delete_a_banner(staff: APIClient) -> None:
@@ -161,8 +166,8 @@ def test_a_customer_cannot_delete_a_banner() -> None:
 def test_a_banner_photo_is_sent_as_a_small_copy(media_root: Path) -> None:
     banner = a_banner()
 
-    address = APIClient().get(BANNERS).json()[0]["photo"]
+    address = APIClient().get(BANNERS).json()[0]["picture"]
 
     with Image.open(media_root / address.removeprefix("/media/")) as copy:
         assert max(copy.size) == 960
-    assert banner.photo.name == "banners/banner.png"
+    assert banner.picture.name == "banners/banner.png"

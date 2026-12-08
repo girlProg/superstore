@@ -53,16 +53,16 @@ class Banner(models.Model):
     """A promo banner on the home screen (FR-11), shown while today is within its dates."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
-    photo = models.ImageField(upload_to="banners/")
+    picture = models.ImageField(upload_to="banners/")
     words = models.CharField(max_length=200)
     starts = models.DateField()
     ends = models.DateField()
-    order = models.PositiveIntegerField(
+    position = models.PositiveIntegerField(
         default=0, help_text="Staff set the order banners show in. Lower shows first."
     )
 
     class Meta:
-        ordering = ("order", "starts")
+        ordering = ("position", "starts")
 
     def __str__(self) -> str:
         return self.words
