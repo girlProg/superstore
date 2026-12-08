@@ -133,7 +133,7 @@ tickets:
       - "While a screen loads it shows grey skeletons shaped like what is coming (the header, category chips, rows of cards, the product photo and its text), not the word Loading. Screen readers still hear that it is loading. Photos show a grey tile until they arrive."
       - "The coloured header with the search field stays fixed at the top while the page scrolls."
       - "The product page shows the photo, name, size, price and the out-of-stock mark. It has no add to basket button yet; FR-04 adds it."
-      - "These screens are read only. Nothing on them writes to the system."
+      - "Nothing on these screens changes anything on the server. Sending the basket to be priced for the basket button's subtotal (FR-04) is allowed, because it stores nothing."
       - "The store's name, logo and header colour come from the store settings, never from the code."
 
   - id: FR-03
@@ -168,9 +168,9 @@ tickets:
       - "Prices and the subtotal always come from the shelf on the server, never from what the phone holds."
       - "Basket screen: each item shows its photo, name, price and its missing-item choice, which a tap changes; a minus, quantity and plus control, where minus at 1 becomes a bin that removes the item; an Add items button back to the shop; and the subtotal."
       - "Out of this ticket: delivery fee and other fees (FR-14, FR-05), loyalty, order notes and sending as a gift (no tickets). The Go to checkout button arrives with FR-05."
-      - "Adding: a round plus button on each product card's photo adds one; once the product is in the basket it becomes minus, quantity and plus in place. The product page has a quantity control and an Add to basket button fixed at the foot of the screen."
+      - "Adding (reference picture 13): a small white round plus button on each product card's photo adds one; once the product is in the basket the circle shows the quantity instead, and tapping it adds one more. Lowering or removing happens on the basket screen and the product page. The product page has a quantity control and an Add to basket button fixed at the foot of the screen."
       - "An out-of-stock product has no plus button and no Add to basket, so it cannot be added."
-      - "A basket button with a count of items opens the basket. The account and search parts of the floating bar wait for FR-03 and their own ticket."
+      - "A floating dark View basket button near the foot of the screen (reference picture 13) shows the basket subtotal, priced by the server, and the number of items, and opens the basket. It shows only when the basket has something in it."
 
   - id: FR-05
     title: Checkout and payment
