@@ -2,7 +2,7 @@
 import { render } from "@testing-library/react";
 import { createElement } from "react";
 
-import type { Category, Product, Session, Store, Week } from "./api/types";
+import type { Category, Group, Product, Session, Store, Week } from "./api/types";
 import { App } from "./App";
 
 export const SNACKS: Category = { id: "0199b000-0000-7000-8000-000000000001", name: "Snacks" };
@@ -14,6 +14,7 @@ export const PUFFS: Product = {
   price: "1700.50",
   photo: null,
   category: SNACKS.id,
+  group: null,
   out_of_stock: false,
 };
 
@@ -47,7 +48,9 @@ export interface Sent {
 
 interface Answers {
   store?: Store;
+  categories?: Category[];
   products?: Product[];
+  groups?: Group[];
   similar?: Product[];
   session?: Session;
   refusal?: { status: number; body: unknown };
@@ -130,7 +133,8 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
   const fixed = new Map<string, unknown>([
     ["/api/v1/store/", store],
     ["/api/v1/session/", answers.session ?? STAFF],
-    ["/api/v1/categories/", [SNACKS]],
+    ["/api/v1/categories/", answers.categories ?? [SNACKS]],
+    ["/api/v1/groups/", answers.groups ?? []],
     [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
   ]);
 

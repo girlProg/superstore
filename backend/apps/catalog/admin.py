@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from django.contrib import admin
 
-from apps.catalog.models import Category, Product
+from apps.catalog.models import Category, Group, Product
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
@@ -37,14 +37,23 @@ class CategoryAdmin(admin.ModelAdmin[Category]):
     search_fields = ("name",)
 
 
-@admin.register(Product)
-class ProductAdmin(admin.ModelAdmin[Product]):
-    list_display = ("name", "size", "category", "price", "stock_level")
-    list_editable = ("price", "stock_level")
-    list_filter: ClassVar = ["category", StockLevelFilter]
+@admin.register(Group)
+class GroupAdmin(admin.ModelAdmin[Group]):
+    list_display = ("name", "category")
+    list_filter = ("category",)
     list_select_related = ("category",)
     search_fields = ("name",)
     autocomplete_fields = ("category",)
+
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin[Product]):
+    list_display = ("name", "size", "category", "group", "price", "stock_level")
+    list_editable = ("price", "stock_level")
+    list_filter: ClassVar = ["category", "group", StockLevelFilter]
+    list_select_related = ("category", "group")
+    search_fields = ("name",)
+    autocomplete_fields = ("category", "group")
     readonly_fields = ("created_at", "updated_at")
     fields = (
         "name",
@@ -52,6 +61,7 @@ class ProductAdmin(admin.ModelAdmin[Product]):
         "price",
         "photo",
         "category",
+        "group",
         "stock_level",
         "created_at",
         "updated_at",

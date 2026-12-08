@@ -37,6 +37,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/groups/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Every group, inside every category: FR-18 puts them inside a category. */
+    get: operations["groups_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/products/": {
     parameters: {
       query?: never;
@@ -160,6 +177,13 @@ export interface components {
       /** Format: time */
       closes: string;
     };
+    Group: {
+      /** Format: uuid */
+      readonly id: string;
+      name: string;
+      /** Format: uuid */
+      readonly category: string;
+    };
     /**
      * @description * `red` - Red
      *     * `green` - Green
@@ -205,6 +229,8 @@ export interface components {
       readonly photo: string | null;
       /** Format: uuid */
       readonly category: string;
+      /** Format: uuid */
+      readonly group: string | null;
       readonly out_of_stock: boolean;
     };
     Session: {
@@ -279,6 +305,25 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Category"][];
+        };
+      };
+    };
+  };
+  groups_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Group"][];
         };
       };
     };

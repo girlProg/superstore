@@ -6,9 +6,10 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
 
-from apps.catalog.models import Category, Product
+from apps.catalog.models import Category, Group, Product
 from apps.catalog.serializers import (
     CategorySerializer,
+    GroupSerializer,
     ProductSerializer,
     ShelfQuerySerializer,
 )
@@ -26,6 +27,14 @@ class CategoryList(generics.ListAPIView[Category]):
     permission_classes = (AllowAny,)
     serializer_class = CategorySerializer
     queryset = Category.objects.all()
+
+
+class GroupList(generics.ListAPIView[Group]):
+    """Every group, inside every category: FR-18 puts them inside a category."""
+
+    permission_classes = (AllowAny,)
+    serializer_class = GroupSerializer
+    queryset = Group.objects.all()
 
 
 @extend_schema(parameters=[ShelfQuerySerializer])

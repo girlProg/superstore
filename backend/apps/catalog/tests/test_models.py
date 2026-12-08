@@ -1,4 +1,4 @@
-"""The rules in the FR-01 notes in board/features.yaml, and ADR 0001 for ids."""
+"""The rules in the FR-01 and FR-18 notes in board/features.yaml, and ADR 0001 for ids."""
 
 from decimal import Decimal
 
@@ -7,8 +7,8 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.db.models import ProtectedError
 
-from apps.catalog.models import Category, Product
-from apps.catalog.tests.factories import CategoryFactory, ProductFactory
+from apps.catalog.models import Category, Group, Product
+from apps.catalog.tests.factories import CategoryFactory, GroupFactory, ProductFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -96,3 +96,63 @@ def test_a_category_that_a_product_uses_cannot_be_deleted() -> None:
 
     with pytest.raises(ProtectedError):
         product.category.delete()
+
+
+# FR-18: groups inside a category.
+
+
+def test_a_product_may_belong_to_a_group_inside_its_category() -> None:
+    dairy = CategoryFactory.create(name="Dairy and eggs")
+    eggs = GroupFactory.create(name="Eggs", category=dairy)
+    product = ProductFactory.build(category=dairy, group=eggs)
+
+    product.full_clean()
+    product.save()
+    product.refresh_from_db()
+
+    assert product.group == eggs
+
+
+def test_a_product_with_no_group_still_belongs_to_its_category() -> None:
+    product = ProductFactory.create()
+
+    assert product.group is None
+    assert product.category is not None
+
+
+def test_a_products_group_must_be_inside_its_own_category() -> None:
+    dairy = CategoryFactory.create(name="Dairy and eggs")
+    snacks_group = GroupFactory.create(name="Crisps", category=CategoryFactory.create())
+    product = ProductFactory.build(category=dairy, group=snacks_group)
+
+    with pytest.raises(ValidationError, match="The group must be inside this product's own cate"):
+        product.full_clean()
+
+
+def test_two_groups_cannot_share_a_name_in_the_same_category_in_any_capitals() -> None:
+    dairy = CategoryFactory.create(name="Dairy and eggs")
+    GroupFactory.create(name="Eggs", category=dairy)
+
+    with pytest.raises(ValidationError, match="A group with this name already exists"):
+        Group(name="eggs", category=dairy).full_clean()
+
+
+def test_two_categories_may_each_have_a_group_with_the_same_name() -> None:
+    eggs_in_dairy = GroupFactory.create(name="Eggs", category=CategoryFactory.create())
+    other_category = CategoryFactory.create()
+    other_eggs = Group(name="Eggs", category=other_category)
+
+    other_eggs.full_clean()
+    other_eggs.save()
+
+    assert eggs_in_dairy.pk != other_eggs.pk
+
+
+def test_a_group_that_a_product_uses_cannot_be_deleted() -> None:
+    product = ProductFactory.create()
+    group = GroupFactory.create(category=product.category)
+    product.group = group
+    product.save()
+
+    with pytest.raises(ProtectedError):
+        group.delete()
