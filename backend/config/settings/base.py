@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "drf_spectacular_sidecar",
     "apps.accounts",
+    "apps.basket",
     "apps.catalog",
     "apps.store",
     "apps.checkout",

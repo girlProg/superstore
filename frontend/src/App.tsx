@@ -2,9 +2,12 @@ import { useEffect } from "react";
 
 import type { Store } from "./api/types";
 import { useRead } from "./api/useRead";
+import { useBasketItems } from "./basket/store";
+import { BasketBar } from "./components/BasketBar";
 import { Notice } from "./components/Notice";
 import { Dashboard } from "./dashboard/Dashboard";
 import { useAddress } from "./router";
+import { BasketScreen } from "./screens/Basket";
 import { CategoryScreen } from "./screens/Category";
 import { Home } from "./screens/Home";
 import { ProductPage } from "./screens/ProductPage";
@@ -15,9 +18,8 @@ interface Props {
   onSaved: (store: Store) => void;
 }
 
-function Screen({ store, onSaved }: Props) {
+function ShopScreen({ store, first, second }: { store: Store; first: string; second: string }) {
   const address = useAddress();
-  const [first = "", second = ""] = address.pathname.split("/").filter(Boolean);
   switch (first) {
     case "category":
       return <CategoryScreen key={second} store={store} id={second} />;
@@ -25,16 +27,28 @@ function Screen({ store, onSaved }: Props) {
       return <SearchScreen store={store} typed={address.searchParams.get("q") ?? ""} />;
     case "product":
       return <ProductPage key={second} store={store} id={second} />;
-    case "dashboard":
-      return <Dashboard store={store} section={second} onSaved={onSaved} />;
+    case "basket":
+      return <BasketScreen store={store} />;
     default:
       return <Home store={store} />;
   }
 }
 
+function Screen({ store, onSaved }: Props) {
+  const address = useAddress();
+  const [first = "", second = ""] = address.pathname.split("/").filter(Boolean);
+  if (first === "dashboard") {
+    return <Dashboard store={store} section={second} onSaved={onSaved} />;
+  }
+  return <ShopScreen store={store} first={first} second={second} />;
+}
+
 export function App() {
   const store = useRead<Store>("/api/v1/store/");
   const name = store.state === "ready" ? store.data.name : "";
+  const basketItems = useBasketItems();
+  const address = useAddress();
+  const [first = ""] = address.pathname.split("/").filter(Boolean);
 
   useEffect(() => {
     if (name !== "") document.title = name;
@@ -44,5 +58,10 @@ export function App() {
   if (store.state !== "ready") {
     return <Notice answers={[store]} />;
   }
-  return <Screen store={store.data} onSaved={store.replace} />;
+  return (
+    <>
+      <Screen store={store.data} onSaved={store.replace} />
+      {first !== "dashboard" && first !== "basket" && <BasketBar items={basketItems} />}
+    </>
+  );
 }

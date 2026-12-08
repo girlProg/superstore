@@ -4,22 +4,23 @@ They drive the screens as a customer does, without signing in, so the build prov
 a person can see or a screen reader can name:
 
 - Each product card that is in stock has a button "Add <name>" (the round plus on its
-  photo), outside the card's link. Once the product is in the basket the card shows, in
-  its place, a button "Remove one <name>", the quantity in an element labelled
-  "Quantity of <name>", and the "Add <name>" button. Tapping them changes the basket and
-  stays on the screen.
+  photo), outside the card's link. Once the product is in the basket the same button
+  shows the quantity instead, and tapping it adds one more. A card has no minus and no
+  separate quantity element; lowering or removing an item happens on the basket screen
+  and the product page.
 - The product page has the quantity in an element labelled "Quantity", buttons "One more"
   and "One fewer", and an "Add to basket" button fixed at the foot of the screen.
-- The home screen has a basket button: a link or button whose name starts with "Basket"
-  and holds the count of items. It opens "/basket".
+- A floating "View basket" button (a link to "/basket") shows the subtotal the server
+  priced and the count of items, and only shows once the basket has something in it.
 - "/basket" has the heading "Basket". Each item is a list item holding the product's photo,
-  name, price and missing-item choice, and the same buttons and quantity as a card, except
-  that at a quantity of 1 the minus is a bin, a button "Remove <name>". The screen has an
-  "Add items" link or button back to the shop, and "Subtotal" followed by the amount.
+  name, price and missing-item choice, and the "Add <name>" button, the quantity in an
+  element labelled "Quantity of <name>", and "Remove one <name>", except that at a quantity
+  of 1 the minus is a bin, a button "Remove <name>". The screen has an "Add items" link or
+  button back to the shop, and "Subtotal" followed by the amount.
 - A missing-item choice shows in the shop's words. Tapping the choice shown offers the
   three choices, in the item or in a dialog, and tapping one picks it.
-- The basket screen asks POST /api/v1/basket/ for prices with what the phone holds, as
-  test_fr04_basket.py describes.
+- The basket screen, and the View basket button, ask POST /api/v1/basket/ for prices with
+  what the phone holds, as test_fr04_basket.py describes.
 
 These tests are skipped until the build adds that address. The switch never looks at a
 screen, so a missing or broken screen fails.
@@ -108,8 +109,8 @@ def control(page: Page, name: str) -> Locator:
     )
 
 
-def basket_button(page: Page, count: int) -> Locator:
-    name = re.compile(rf"^Basket\D*\b{count}\b")
+def basket_button(page: Page) -> Locator:
+    name = re.compile(r"^View basket\b")
     return page.get_by_role("link", name=name).or_(page.get_by_role("button", name=name)).first
 
 
@@ -157,31 +158,27 @@ def assert_at_the_foot_of_the_screen(page: Page, element: Locator) -> None:
     assert height * 0.75 <= box["y"] and box["y"] + box["height"] <= height, box
 
 
-def test_the_plus_on_a_card_adds_one_and_becomes_minus_quantity_and_plus(page: Page) -> None:
+def test_the_plus_on_a_card_adds_one_and_shows_the_quantity_in_its_place(page: Page) -> None:
     add("Snacks", "Cheese puffs", photo=picture("puffs.png"))
     add("Snacks", "Chin chin")
     open_category(page, "Snacks")
     screen = page.url
+    button = plus(page, "Cheese puffs")
 
-    plus(page, "Cheese puffs").tap()
+    expect(button).to_have_text("+")
 
-    expect(quantity(page, "Cheese puffs")).to_have_text("1")
-    expect(minus(page, "Cheese puffs").or_(bin_button(page, "Cheese puffs"))).to_be_visible()
-    expect(plus(page, "Cheese puffs")).to_be_visible()
-    expect(quantity(page, "Chin chin")).to_have_count(0)
+    button.tap()
+
+    expect(button).to_have_text("1")
+    expect(plus(page, "Chin chin")).to_have_text("+")
     assert page.url == screen
     assert_fits_the_phone(page)
 
-    plus(page, "Cheese puffs").tap()
-    expect(quantity(page, "Cheese puffs")).to_have_text("2")
+    button.tap()
+    expect(button).to_have_text("2")
 
-    minus(page, "Cheese puffs").tap()
-    expect(quantity(page, "Cheese puffs")).to_have_text("1")
-
-    minus(page, "Cheese puffs").or_(bin_button(page, "Cheese puffs")).first.tap()
-    expect(quantity(page, "Cheese puffs")).to_have_count(0)
-    expect(minus(page, "Cheese puffs")).to_have_count(0)
-    expect(plus(page, "Cheese puffs")).to_be_visible()
+    button.tap()
+    expect(button).to_have_text("3")
     assert page.url == screen
 
 
@@ -236,7 +233,9 @@ def test_the_basket_screen_shows_each_item_and_the_subtotal_from_the_shelf(page:
     plus(page, "Cheese puffs").tap()
     plus(page, "Chin chin").tap()
 
-    basket_button(page, 2).tap()
+    expect(basket_button(page)).to_contain_text("350.50")
+    expect(basket_button(page).get_by_text("2", exact=True)).to_be_visible()
+    basket_button(page).tap()
 
     page.wait_for_url(re.compile(r"/basket/?$"))
     expect(page.get_by_role("heading", name="Basket")).to_be_visible()
@@ -325,7 +324,7 @@ def test_add_items_goes_back_to_the_shop(page: Page) -> None:
 
     expect(page).not_to_have_url(re.compile(r"/basket/?$"))
     expect(card(page, "Chin chin")).to_be_visible()
-    expect(quantity(page, "Chin chin")).to_have_text("1")
+    expect(plus(page, "Chin chin")).to_have_text("1")
 
 
 def test_the_basket_survives_closing_the_app(
@@ -344,8 +343,8 @@ def test_the_basket_survives_closing_the_app(
     reopened = new_context(storage_state={**kept, "cookies": []}).new_page()
     reopened.goto("/")
 
-    expect(basket_button(reopened, 2)).to_be_visible()
-    basket_button(reopened, 2).tap()
+    expect(basket_button(reopened).get_by_text("2", exact=True)).to_be_visible()
+    basket_button(reopened).tap()
     expect(quantity(reopened, "Cheese puffs")).to_have_text("1")
     expect(quantity(reopened, "Chin chin")).to_have_text("1")
     assert choices_held(reopened) == {"Cheese puffs": "swap", "Chin chin": "ask"}

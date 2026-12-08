@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING
 
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import generics
 from rest_framework.permissions import SAFE_METHODS, AllowAny, BasePermission, IsAdminUser
 
@@ -10,6 +12,9 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 
+# Every screen reads this first, so the cookie it sets here is already there for the
+# first write a signed-in visitor makes, such as pricing a basket (FR-04).
+@method_decorator(ensure_csrf_cookie, name="dispatch")
 class StoreView(generics.RetrieveUpdateAPIView[StoreSettings]):
     serializer_class = StoreSerializer
     filter_backends = ()
