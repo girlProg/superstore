@@ -741,19 +741,84 @@ function photoResponse(
   );
 }
 
+type GroupRow = Group & { category: string };
+
+interface GroupShop {
+  groups: GroupRow[];
+  sent: Sent[];
+  answers: Answers;
+}
+
+function groupWords(init: RequestInit): string {
+  const body = jsonBody(init);
+  return isRecord(body) && typeof body["name"] === "string" ? body["name"] : "";
+}
+
+let groupSeq = 0;
+
+function groupWrite(address: string, init: RequestInit, shop: GroupShop): Promise<Response> | null {
+  const token = new Headers(init.headers).get("X-CSRFToken");
+  shop.sent.push({ address, token, body: jsonBody(init) });
+  const { refusal } = shop.answers;
+  return refusal ? reply(refusal.body, refusal.status) : null;
+}
+
+function groupCreated(category: string, address: string, init: RequestInit, shop: GroupShop) {
+  const refused = groupWrite(address, init, shop);
+  if (refused !== null) return refused;
+  groupSeq += 1;
+  const id = `0199b000-0000-7000-9500-${String(groupSeq).padStart(12, "0")}`;
+  const created: GroupRow = { id, category, name: groupWords(init) };
+  shop.groups.push(created);
+  return reply({ id, name: created.name }, 201);
+}
+
+function groupChanged(id: string, address: string, init: RequestInit, shop: GroupShop) {
+  const refused = groupWrite(address, init, shop);
+  if (refused !== null) return refused;
+  const name = groupWords(init);
+  const kept = shop.groups.filter((group) => group.id !== id);
+  const renamed = shop.groups.map((group) => (group.id === id ? { ...group, name } : group));
+  const next = init.method === "DELETE" ? kept : renamed;
+  shop.groups.splice(0, shop.groups.length, ...next);
+  return init.method === "DELETE" ? noContent() : reply({ id, name });
+}
+
+// Staff add, rename and delete a category's groups from the dashboard (FR-18); kept in
+// `shop.groups`, which the test's own answer seeded, so a later read sees what was written.
+function groupResponse(
+  address: string,
+  init: RequestInit | undefined,
+  shop: GroupShop,
+): Promise<Response> | null {
+  if (init === undefined) return null;
+  const list = /^\/api\/v1\/categories\/([^/]+)\/groups\/$/.exec(address);
+  if (list !== null && init.method === "POST") {
+    return groupCreated(list[1] ?? "", address, init, shop);
+  }
+  const one = /^\/api\/v1\/categories\/[^/]+\/groups\/([^/]+)\/$/.exec(address);
+  return one === null ? null : groupChanged(one[1] ?? "", address, init, shop);
+}
+
 // The reads that answer from what a test gave, or from what the dashboard changed.
 function managedRead(
   address: string,
   photos: Record<string, ProductPhoto[]>,
-  groups: (Group & { category: string })[] | undefined,
+  groups: GroupRow[],
   orders: Map<string, Order>,
 ): Promise<Response> {
   return (
     photoListRead(address, photos) ??
-    groupsAnswer(address, groups ?? []) ??
+    groupsAnswer(address, groups) ??
     orderAnswer(address, orders) ??
     reply({ detail: "Not found." }, 404)
   );
+}
+
+function seededOrders(answers: Answers): Map<string, Order> {
+  const orders = new Map<string, Order>();
+  if (answers.order !== undefined) orders.set(answers.order.id, answers.order);
+  return orders;
 }
 
 export function openShop(at: string, answers: Answers = {}): Sent[] {
@@ -762,18 +827,18 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
   const products = answers.products ?? [PUFFS];
   const categories = [...(answers.categories ?? [SNACKS])];
 
-  const orders = new Map<string, Order>();
-  if (answers.order !== undefined) orders.set(answers.order.id, answers.order);
+  const orders = seededOrders(answers);
 
   const banners = [...(answers.banners ?? [])];
+  const groups = [...(answers.groups ?? [])];
   const photos: Record<string, ProductPhoto[]> = { ...(answers.extraPhotos ?? {}) };
   const photosOf = (product: Product): string[] =>
     answers.photos?.[product.id] ?? (product.photo === null ? [] : [product.photo]);
   const fixed = fixedAnswers(store, answers);
   fixed.set("/api/v1/banners/", banners);
+  fixed.set("/api/v1/categories/", categories);
 
   const read = (address: string): Promise<Response> => {
-    if (address === "/api/v1/categories/") return reply(categories);
     if (fixed.has(address)) return reply(fixed.get(address));
     // A product's own page answers from `products`, so a test that changes a product
     // (out of stock, say) sees that change there too, not only in a list.
@@ -782,7 +847,7 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     if (address === "/api/v1/products/" || address.startsWith("/api/v1/products/?")) {
       return list(address, products, photosOf);
     }
-    return managedRead(address, photos, answers.groups, orders);
+    return managedRead(address, photos, groups, orders);
   };
 
   const specialCases: ((address: string, init?: RequestInit) => Promise<Response> | null)[] = [
@@ -806,6 +871,7 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
       init === undefined ? null : bannerResponse(address, init, { banners, sent, answers }),
     (address, init) => photoResponse(address, init, { photos, sent, answers }),
     (address, init) => categoryResponse(address, init, { categories, sent, answers }),
+    (address, init) => groupResponse(address, init, { groups, sent, answers }),
   ];
 
   vi.stubGlobal("fetch", (address: string, init?: RequestInit) => {

@@ -2,9 +2,10 @@ from typing import TYPE_CHECKING, Any
 
 from django.db import transaction
 from django.db.models import BooleanField, ExpressionWrapper, Q, QuerySet
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
-from rest_framework import generics
+from rest_framework import generics, serializers
 from rest_framework.permissions import SAFE_METHODS, AllowAny, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -66,15 +67,47 @@ class CategoryDetail(generics.RetrieveUpdateDestroyAPIView[Category]):
         return {**super().get_serializer_context(), "photo_edge": ROUND_EDGE}
 
 
-class GroupList(generics.ListAPIView[Group]):
-    """A category's own groups (FR-18)."""
+class GroupList(generics.ListCreateAPIView[Group]):
+    """A category's own groups to anyone; staff also add one (FR-18's dashboard section)."""
 
-    permission_classes = (AllowAny,)
     serializer_class = GroupSerializer
     queryset = Group.objects.none()
+    filter_backends = ()
+
+    def get_permissions(self) -> Sequence[BasePermission]:
+        return [AllowAny() if self.request.method in SAFE_METHODS else IsAdminUser()]
 
     def get_queryset(self) -> QuerySet[Group]:
         return Group.objects.filter(category_id=self.kwargs["category_pk"])
+
+    def get_serializer_context(self) -> dict[str, Any]:
+        return {**super().get_serializer_context(), "category_id": self.kwargs["category_pk"]}
+
+    def perform_create(self, serializer: serializers.BaseSerializer[Group]) -> None:
+        serializer.save(category_id=self.kwargs["category_pk"])
+
+
+class GroupDetail(generics.RetrieveUpdateDestroyAPIView[Group]):
+    """Staff change or remove one of a category's groups (FR-18's dashboard section)."""
+
+    serializer_class = GroupSerializer
+    permission_classes = (IsAdminUser,)
+    filter_backends = ()
+    # No PUT: a change names only what it changes.
+    http_method_names = ("get", "head", "options", "patch", "delete")
+
+    def get_queryset(self) -> QuerySet[Group]:
+        return Group.objects.filter(category_id=self.kwargs["category_pk"])
+
+    def get_serializer_context(self) -> dict[str, Any]:
+        return {**super().get_serializer_context(), "category_id": self.kwargs["category_pk"]}
+
+    def perform_destroy(self, instance: Group) -> None:
+        try:
+            instance.delete()
+        except ProtectedError as error:
+            message = "A group a product uses cannot be deleted."
+            raise serializers.ValidationError(message) from error
 
 
 @extend_schema(parameters=[ShelfQuerySerializer])

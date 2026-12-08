@@ -828,6 +828,28 @@ h1 {
   flex: 1;
 }
 
+.group-forms {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group-form-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.group-form-buttons .main-button {
+  flex: 1;
+}
+
+.group-category-picker {
+  margin-bottom: 16px;
+}
+
 /* FR-17: the dashboard's Product photos section. */
 .photo-picker {
   position: relative;

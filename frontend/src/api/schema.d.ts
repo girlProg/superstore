@@ -163,14 +163,34 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description A category's own groups (FR-18). */
+    /** @description A category's own groups to anyone; staff also add one (FR-18's dashboard section). */
     get: operations["categories_groups_list"];
     put?: never;
-    post?: never;
+    /** @description A category's own groups to anyone; staff also add one (FR-18's dashboard section). */
+    post: operations["categories_groups_create"];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/api/v1/categories/{category_pk}/groups/{id}/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Staff change or remove one of a category's groups (FR-18's dashboard section). */
+    get: operations["categories_groups_retrieve"];
+    put?: never;
+    post?: never;
+    /** @description Staff change or remove one of a category's groups (FR-18's dashboard section). */
+    delete: operations["categories_groups_destroy"];
+    options?: never;
+    head?: never;
+    /** @description Staff change or remove one of a category's groups (FR-18's dashboard section). */
+    patch: operations["categories_groups_partial_update"];
     trace?: never;
   };
   "/api/v1/categories/{id}/": {
@@ -580,6 +600,7 @@ export interface components {
      * @enum {string}
      */
     FulfilmentEnum: "pay_now" | "confirm_first";
+    /** @description A category's own group, and as staff change it (FR-18's dashboard section). */
     Group: {
       /** Format: uuid */
       readonly id: string;
@@ -683,6 +704,12 @@ export interface components {
       photo?: string | null;
       /** @description Staff set the order categories show in. Lower shows first. */
       position?: number;
+    };
+    /** @description A category's own group, and as staff change it (FR-18's dashboard section). */
+    PatchedGroup: {
+      /** Format: uuid */
+      readonly id?: string;
+      name?: string;
     };
     PatchedProductPhotoMove: {
       direction?: components["schemas"]["DirectionEnum"];
@@ -1123,6 +1150,104 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Group"][];
+        };
+      };
+    };
+  };
+  categories_groups_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        category_pk: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Group"];
+        "application/x-www-form-urlencoded": components["schemas"]["Group"];
+        "multipart/form-data": components["schemas"]["Group"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Group"];
+        };
+      };
+    };
+  };
+  categories_groups_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        category_pk: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Group"];
+        };
+      };
+    };
+  };
+  categories_groups_destroy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        category_pk: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  categories_groups_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        category_pk: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["PatchedGroup"];
+        "application/x-www-form-urlencoded": components["schemas"]["PatchedGroup"];
+        "multipart/form-data": components["schemas"]["PatchedGroup"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Group"];
         };
       };
     };
