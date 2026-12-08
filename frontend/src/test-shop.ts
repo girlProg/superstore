@@ -17,7 +17,11 @@ import type {
 } from "./api/types";
 import { App } from "./App";
 
-export const SNACKS: Category = { id: "0199b000-0000-7000-8000-000000000001", name: "Snacks" };
+export const SNACKS: Category = {
+  id: "0199b000-0000-7000-8000-000000000001",
+  name: "Snacks",
+  photo: null,
+};
 
 export const PUFFS: Product = {
   id: "0199b000-0000-7000-8000-000000000002",
@@ -74,6 +78,7 @@ export interface Sent {
 
 interface Answers {
   store?: Store;
+  categories?: Category[];
   products?: Product[];
   // The code a customer is sent, checked by the sign-in screen's own mock.
   code?: string;
@@ -348,6 +353,16 @@ function checkoutResponse(
   return reply(order, 201);
 }
 
+function fixedAnswers(store: unknown, answers: Answers): Map<string, unknown> {
+  return new Map<string, unknown>([
+    ["/api/v1/store/", store],
+    ["/api/v1/session/", answers.session ?? STAFF],
+    ["/api/v1/categories/", answers.categories ?? [SNACKS]],
+    [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
+    ["/api/v1/delivery-slots/", { slots: answers.slots ?? defaultSlots() }],
+  ]);
+}
+
 export function openShop(at: string, answers: Answers = {}): Sent[] {
   const sent: Sent[] = [];
   const store = answers.store ?? STORE;
@@ -356,13 +371,7 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
   const orders = new Map<string, Order>();
   if (answers.order !== undefined) orders.set(answers.order.id, answers.order);
 
-  const fixed = new Map<string, unknown>([
-    ["/api/v1/store/", store],
-    ["/api/v1/session/", answers.session ?? STAFF],
-    ["/api/v1/categories/", [SNACKS]],
-    [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
-    ["/api/v1/delivery-slots/", { slots: answers.slots ?? defaultSlots() }],
-  ]);
+  const fixed = fixedAnswers(store, answers);
 
   const read = (address: string): Promise<Response> => {
     if (fixed.has(address)) return reply(fixed.get(address));

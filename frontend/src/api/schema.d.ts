@@ -378,10 +378,12 @@ export interface components {
     BasketRequest: {
       items: components["schemas"]["BasketItemInput"][];
     };
+    /** @description A category as anyone may see it. The view gives `photo_edge` for the round photo. */
     Category: {
       /** Format: uuid */
       readonly id: string;
       name: string;
+      readonly photo: string | null;
     };
     Checkout: {
       items: components["schemas"]["CheckoutItem"][];

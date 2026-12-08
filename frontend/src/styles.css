@@ -254,6 +254,46 @@ h1 {
   color: #fff;
 }
 
+/* FR-13: a category with a round picture resets the plain-chip look above. */
+.chips a.category-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 72px;
+  max-width: none;
+  padding: 0;
+  background: none;
+  font-weight: 600;
+  text-align: center;
+}
+
+.category-icon-photo {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--tile);
+}
+
+.category-icon-photo img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.category-icon-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .row-head {
   display: flex;
   align-items: center;
