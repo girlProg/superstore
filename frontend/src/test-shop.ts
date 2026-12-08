@@ -37,7 +37,17 @@ export const STORE: Store = {
   similar_products: 8,
 };
 
-export const STAFF: Session = { is_staff: true, csrf_token: "generated-token" };
+export const STAFF: Session = {
+  is_staff: true,
+  is_signed_in: true,
+  csrf_token: "generated-token",
+};
+
+export const VISITOR: Session = {
+  is_staff: false,
+  is_signed_in: false,
+  csrf_token: "generated-token",
+};
 
 export interface Sent {
   address: string;
@@ -48,6 +58,8 @@ export interface Sent {
 interface Answers {
   store?: Store;
   products?: Product[];
+  // The code a customer is sent, checked by the sign-in screen's own mock.
+  code?: string;
   similar?: Product[];
   session?: Session;
   refusal?: { status: number; body: unknown };
@@ -122,6 +134,38 @@ function basket(body: unknown, products: Product[]): Promise<Response> {
   });
 }
 
+function isAuthPost(address: string, init: RequestInit | undefined, path: string): boolean {
+  return address === path && init?.method === "POST";
+}
+
+function signIn(body: unknown, expectedCode: string): Promise<Response> {
+  const given = isRecord(body) ? body["code"] : undefined;
+  if (given !== expectedCode) {
+    return reply({ detail: "That code is wrong, expired, or already used." }, 400);
+  }
+  return reply({ is_staff: false, is_signed_in: true, csrf_token: STAFF.csrf_token });
+}
+
+// The sign-in screen's two requests, each recorded as `sent`, or null for
+// anything else, left for the caller to answer.
+function authResponse(
+  address: string,
+  init: RequestInit | undefined,
+  sent: Sent[],
+  code: string,
+): Promise<Response> | null {
+  if (isAuthPost(address, init, "/api/v1/auth/code/")) {
+    sent.push({ address, token: null, body: jsonBody(init) });
+    return reply({ detail: "If that address or number has an account, a code was sent." });
+  }
+  if (isAuthPost(address, init, "/api/v1/auth/sign-in/")) {
+    const body = jsonBody(init);
+    sent.push({ address, token: null, body });
+    return signIn(body, code);
+  }
+  return null;
+}
+
 export function openShop(at: string, answers: Answers = {}): Sent[] {
   const sent: Sent[] = [];
   const store = answers.store ?? STORE;
@@ -154,6 +198,8 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
       sent.push({ address, token: null, body });
       return basket(body, products);
     }
+    const authAnswer = authResponse(address, init, sent, answers.code ?? "123456");
+    if (authAnswer !== null) return authAnswer;
     if (init?.method !== "PATCH") return read(address);
     const headers = new Headers(init.headers);
     sent.push({ address, token: headers.get("X-CSRFToken"), body: init.body });

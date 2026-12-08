@@ -31,7 +31,6 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.basket",
     "apps.catalog",
-    "apps.customers",
     "apps.store",
 ]
 

@@ -12,6 +12,7 @@ import { CategoryScreen } from "./screens/Category";
 import { Home } from "./screens/Home";
 import { ProductPage } from "./screens/ProductPage";
 import { SearchScreen } from "./screens/Search";
+import { SignInScreen } from "./screens/SignIn";
 
 interface Props {
   store: Store;
@@ -29,6 +30,8 @@ function ShopScreen({ store, first, second }: { store: Store; first: string; sec
       return <ProductPage key={second} store={store} id={second} />;
     case "basket":
       return <BasketScreen store={store} />;
+    case "sign-in":
+      return <SignInScreen />;
     default:
       return <Home store={store} />;
   }
@@ -61,7 +64,9 @@ export function App() {
   return (
     <>
       <Screen store={store.data} onSaved={store.replace} />
-      {first !== "dashboard" && first !== "basket" && <BasketBar items={basketItems} />}
+      {first !== "dashboard" && first !== "basket" && first !== "sign-in" && (
+        <BasketBar items={basketItems} />
+      )}
     </>
   );
 }
