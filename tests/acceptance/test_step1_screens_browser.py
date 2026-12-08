@@ -16,6 +16,9 @@ see or a screen reader can name:
   for each day, and a "Save" button.
 
 Store settings are seeded through /api/v1/store/, as test_fr10_store_settings.py describes.
+
+Nothing on these screens changes anything on the server. Sending the basket to be priced,
+POST /api/v1/basket/ (FR-04), is allowed, because it stores nothing.
 """
 
 import re
@@ -40,6 +43,7 @@ if TYPE_CHECKING:
     from pytest_django import Settings
 
 STORE = "/api/v1/store/"
+BASKET = "/api/v1/basket/"
 PASSPHRASE = "a-generated-passphrase-91"
 STAFF_EMAIL = "store.manager@example.test"
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -203,7 +207,9 @@ def test_a_photo_shows_as_a_small_copy_and_a_product_without_one_shows_a_named_t
     assert 0 < loaded_width(page.get_by_role("img", name=re.compile("Cheese puffs"))) <= 1080
 
 
-def test_the_shop_screens_only_read_and_download_no_font_but_figtree(page: Page) -> None:
+def test_the_shop_screens_change_nothing_but_pricing_the_basket_and_download_no_font_but_figtree(
+    page: Page,
+) -> None:
     add("Snacks", "Cheese puffs")
     writes: list[str] = []
     fonts: list[str] = []
@@ -227,7 +233,10 @@ def test_the_shop_screens_only_read_and_download_no_font_but_figtree(page: Page)
     expect(card(page, "Cheese puffs")).to_be_visible()
     page.wait_for_load_state("networkidle")
 
-    assert writes == []
+    not_pricing_the_basket = [
+        write for write in writes if not (write.startswith("POST ") and write.endswith(BASKET))
+    ]
+    assert not_pricing_the_basket == []
     assert [url for url in fonts if "/s/figtree/" not in url] == []
 
 
