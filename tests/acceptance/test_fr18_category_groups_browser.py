@@ -71,8 +71,9 @@ def test_a_category_with_two_groups_shows_each_groups_products_in_its_own_row(
 
     open_category(page, "Dairy and eggs")
 
-    expect(page.get_by_role("heading", name="Eggs")).to_be_visible()
-    expect(page.get_by_role("heading", name="Cheese")).to_be_visible()
+    # exact=True: "Eggs" is otherwise a substring match of the "Dairy and eggs" heading too.
+    expect(page.get_by_role("heading", name="Eggs", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Cheese", exact=True)).to_be_visible()
     assert_fits_the_phone(page)
 
     card(page, "Egg carton").tap()

@@ -1,4 +1,4 @@
-"""The rules in the FR-01 and FR-12 notes in board/features.yaml, and ADR 0001 for ids."""
+"""The rules in the FR-01, FR-12 and FR-13 notes in board/features.yaml, and ADR 0001 for ids."""
 
 from datetime import date, timedelta
 from decimal import Decimal
@@ -48,6 +48,28 @@ def test_two_categories_cannot_share_a_name_in_any_capitals() -> None:
 
     with pytest.raises(ValidationError, match="A category with this name already exists"):
         Category(name="snacks").full_clean()
+
+
+# FR-13: round category pictures in staff order.
+
+
+def test_categories_show_in_the_order_staff_set_then_by_name() -> None:
+    CategoryFactory.create(name="Zucchini", position=1)
+    CategoryFactory.create(name="Apples", position=2)
+    CategoryFactory.create(name="Bread", position=1)
+
+    assert list(Category.objects.values_list("name", flat=True)) == [
+        "Bread",
+        "Zucchini",
+        "Apples",
+    ]
+
+
+def test_a_category_starts_with_no_photo_and_order_zero() -> None:
+    category = CategoryFactory.create()
+
+    assert category.photo.name == ""
+    assert category.position == 0
 
 
 @pytest.mark.parametrize("price", [Decimal("0.00"), Decimal("-1.00")])

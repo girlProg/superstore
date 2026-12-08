@@ -114,7 +114,12 @@ export function setChoice(productId: string, choice: MissingItemChoice): void {
   write({ ...cached, [productId]: { ...existing, missing_item_choice: choice } });
 }
 
-/** Used only by tests, which otherwise share this module's state across them. */
-export function clearBasketForTests(): void {
+/** Empties the basket: everything it holds has become an order. */
+export function clearBasket(): void {
   write({});
+}
+
+/** An alias kept for tests, which otherwise share this module's state across them. */
+export function clearBasketForTests(): void {
+  clearBasket();
 }

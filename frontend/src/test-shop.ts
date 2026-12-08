@@ -2,10 +2,26 @@
 import { render } from "@testing-library/react";
 import { createElement } from "react";
 
-import type { Category, Product, Session, Store, Week } from "./api/types";
+import type {
+  Category,
+  Fulfilment,
+  MissingItemChoice,
+  Order,
+  OfferedSlot,
+  Payment,
+  PaymentMethod,
+  Product,
+  Session,
+  Store,
+  Week,
+} from "./api/types";
 import { App } from "./App";
 
-export const SNACKS: Category = { id: "0199b000-0000-7000-8000-000000000001", name: "Snacks" };
+export const SNACKS: Category = {
+  id: "0199b000-0000-7000-8000-000000000001",
+  name: "Snacks",
+  photo: null,
+};
 
 export const PUFFS: Product = {
   id: "0199b000-0000-7000-8000-000000000002",
@@ -36,6 +52,11 @@ export const STORE: Store = {
   logo: null,
   look: { header: "red" },
   opening_hours: WEEK,
+  bank_transfer: {
+    bank: "Generated Bank",
+    account_name: "Generated Market",
+    account_number: "0123456789",
+  },
   similar_products: 8,
 };
 
@@ -49,11 +70,15 @@ export interface Sent {
 
 interface Answers {
   store?: Store;
+  categories?: Category[];
   products?: Product[];
   similar?: Product[];
   session?: Session;
   refusal?: { status: number; body: unknown };
   unreachable?: string;
+  slots?: OfferedSlot[];
+  checkoutRefusal?: { status: number; body: unknown };
+  order?: Order;
 }
 
 function reply(body: unknown, status = 200): Promise<Response> {
@@ -124,17 +149,187 @@ function basket(body: unknown, products: Product[]): Promise<Response> {
   });
 }
 
+function isoDate(moment: Date): string {
+  const year = moment.getFullYear();
+  const month = String(moment.getMonth() + 1).padStart(2, "0");
+  const day = String(moment.getDate()).padStart(2, "0");
+  return `${String(year)}-${month}-${day}`;
+}
+
+/** Generated, not read from a store's own opening hours: this is a stand-in, not FR-05's slot rule. */
+function defaultSlots(): OfferedSlot[] {
+  const now = new Date();
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return [
+    { date: isoDate(now), start: "14:00", end: "15:00" },
+    { date: isoDate(tomorrow), start: "10:00", end: "11:00" },
+  ];
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return isRecord(value) ? value : {};
+}
+
+function asString(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+interface SentCheckout {
+  items: SentItem[];
+  fulfilment: string;
+  payment_method: string;
+  phone: string;
+  email: string;
+  address: { street_address: string; area: string; landmark: string };
+  delivery_slot: { date: string; start: string };
+}
+
+function sentCheckout(body: unknown): SentCheckout {
+  const record = asRecord(body);
+  const address = asRecord(record["address"]);
+  const slot = asRecord(record["delivery_slot"]);
+  return {
+    items: sentItems(body),
+    fulfilment: asString(record["fulfilment"]),
+    payment_method: asString(record["payment_method"]),
+    phone: asString(record["phone"]),
+    email: asString(record["email"]),
+    address: {
+      street_address: asString(address["street_address"]),
+      area: asString(address["area"]),
+      landmark: asString(address["landmark"]),
+    },
+    delivery_slot: { date: asString(slot["date"]), start: asString(slot["start"]) },
+  };
+}
+
+function fulfilmentOf(value: string): Fulfilment {
+  return value === "confirm_first" ? "confirm_first" : "pay_now";
+}
+
+function paymentMethodOf(value: string): PaymentMethod {
+  return value === "bank_transfer" ? "bank_transfer" : "paystack";
+}
+
+function choiceOf(value: string): MissingItemChoice {
+  if (value === "refund") return "refund";
+  return value === "ask" ? "ask" : "swap";
+}
+
+let orderSeq = 0;
+
+function paymentFor(
+  status: string,
+  data: SentCheckout,
+  reference: string,
+  id: string,
+): Payment | null {
+  if (status === "awaiting_confirmation") return null;
+  if (data.payment_method === "paystack") {
+    return {
+      method: "paystack",
+      authorization_url: `https://paystack.test/pay/${reference}`,
+      reference: id,
+    };
+  }
+  return {
+    method: "bank_transfer",
+    bank: "Generated Bank",
+    account_name: "Generated Market",
+    account_number: "0123456789",
+    reference,
+  };
+}
+
+// Builds an order exactly as the real checkout endpoint would, from the shop's own
+// products, so a test can place an order without writing out its own order answer.
+function buildOrder(body: unknown, products: Product[]): Order {
+  const data = sentCheckout(body);
+  const lines = data.items
+    .map((sent) => {
+      const product = products.find((each) => each.id === sent.product);
+      return product === undefined ? null : { sent, product };
+    })
+    .filter((line) => line !== null);
+  const subtotal = lines
+    .reduce((total, { sent, product }) => total + Number(product.price) * sent.quantity, 0)
+    .toFixed(2);
+  orderSeq += 1;
+  const id = `0199b000-0000-7000-9000-${String(orderSeq).padStart(12, "0")}`;
+  const reference = `TEST${String(orderSeq).padStart(2, "0")}`;
+  const status = data.fulfilment === "confirm_first" ? "awaiting_confirmation" : "awaiting_payment";
+  return {
+    id,
+    reference,
+    status,
+    fulfilment: fulfilmentOf(data.fulfilment),
+    payment_method: paymentMethodOf(data.payment_method),
+    phone: data.phone,
+    email: data.email,
+    address: data.address,
+    delivery_slot: data.delivery_slot,
+    subtotal,
+    confirmed_total: null,
+    items: lines.map(({ sent, product }) => ({
+      product: product.id,
+      name: product.name,
+      size: product.size,
+      price: product.price,
+      quantity: sent.quantity,
+      missing_item_choice: choiceOf(sent.missing_item_choice),
+      available: null,
+    })),
+    payment: paymentFor(status, data, reference, id),
+    created_at: "2026-01-01T00:00:00Z",
+  };
+}
+
+function patchResponse(
+  address: string,
+  init: RequestInit,
+  store: Store,
+  answers: Answers,
+  sent: Sent[],
+): Promise<Response> {
+  const headers = new Headers(init.headers);
+  sent.push({ address, token: headers.get("X-CSRFToken"), body: init.body });
+  const { refusal } = answers;
+  return refusal ? reply(refusal.body, refusal.status) : reply(store);
+}
+
+function checkoutResponse(
+  body: unknown,
+  products: Product[],
+  answers: Answers,
+  orders: Map<string, Order>,
+): Promise<Response> {
+  const { checkoutRefusal } = answers;
+  if (checkoutRefusal) return reply(checkoutRefusal.body, checkoutRefusal.status);
+  const order = buildOrder(body, products);
+  orders.set(order.id, order);
+  return reply(order, 201);
+}
+
+function fixedAnswers(store: unknown, answers: Answers): Map<string, unknown> {
+  return new Map<string, unknown>([
+    ["/api/v1/store/", store],
+    ["/api/v1/session/", answers.session ?? STAFF],
+    ["/api/v1/categories/", answers.categories ?? [SNACKS]],
+    [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
+    ["/api/v1/delivery-slots/", { slots: answers.slots ?? defaultSlots() }],
+  ]);
+}
+
 export function openShop(at: string, answers: Answers = {}): Sent[] {
   const sent: Sent[] = [];
   const store = answers.store ?? STORE;
   const products = answers.products ?? [PUFFS];
 
-  const fixed = new Map<string, unknown>([
-    ["/api/v1/store/", store],
-    ["/api/v1/session/", answers.session ?? STAFF],
-    ["/api/v1/categories/", [SNACKS]],
-    [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
-  ]);
+  const orders = new Map<string, Order>();
+  if (answers.order !== undefined) orders.set(answers.order.id, answers.order);
+
+  const fixed = fixedAnswers(store, answers);
 
   const read = (address: string): Promise<Response> => {
     if (fixed.has(address)) return reply(fixed.get(address));
@@ -144,6 +339,11 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     if (detail !== undefined) return reply(detail);
     if (address === "/api/v1/products/" || address.startsWith("/api/v1/products/?")) {
       return list(address, products);
+    }
+    const orderMatch = /^\/api\/v1\/orders\/([^/]+)\/$/.exec(address);
+    if (orderMatch !== null) {
+      const order = orders.get(orderMatch[1] ?? "");
+      return order === undefined ? reply({ detail: "Not found." }, 404) : reply(order);
     }
     return reply({ detail: "Not found." }, 404);
   };
@@ -156,11 +356,13 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
       sent.push({ address, token: null, body });
       return basket(body, products);
     }
+    if (address === "/api/v1/checkout/" && init?.method === "POST") {
+      const body = jsonBody(init);
+      sent.push({ address, token: null, body });
+      return checkoutResponse(body, products, answers, orders);
+    }
     if (init?.method !== "PATCH") return read(address);
-    const headers = new Headers(init.headers);
-    sent.push({ address, token: headers.get("X-CSRFToken"), body: init.body });
-    const { refusal } = answers;
-    return refusal ? reply(refusal.body, refusal.status) : reply(store);
+    return patchResponse(address, init, store, answers, sent);
   });
   vi.stubGlobal("scrollTo", () => undefined);
   window.history.replaceState(null, "", at);

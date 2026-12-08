@@ -37,6 +37,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/checkout/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Turns a priced basket into an order: the Go to checkout button's endpoint. */
+    post: operations["checkout_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/delivery-slots/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The one-hour slots currently on offer: what checkout's own slot is checked against. */
+    get: operations["delivery_slots_retrieve"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The dashboard's list of orders, for staff to act on. */
+    get: operations["orders_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{id}/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description An order's private page: reached only by knowing its unguessable id. */
+    get: operations["orders_retrieve"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/products/": {
     parameters: {
       query?: never;
@@ -102,6 +170,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/staff/orders/{order_id}/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** @description Staff mark a Confirm first order's items available or missing, one PATCH at a time. */
+    patch: operations["staff_orders_partial_update"];
+    trace?: never;
+  };
+  "/api/v1/staff/orders/{order_id}/confirm/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Staff confirm a Confirm first order once every item has been marked. */
+    post: operations["staff_orders_confirm_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/orders/{order_id}/mark-transfer-received/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Staff mark a bank transfer as received against an order. */
+    post: operations["staff_orders_mark_transfer_received_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/store/": {
     parameters: {
       query?: never;
@@ -122,6 +241,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    Address: {
+      street_address: string;
+      area: string;
+      landmark?: string;
+    };
+    BankTransfer: {
+      bank: string;
+      account_name: string;
+      account_number: string;
+    };
     Basket: {
       items: components["schemas"]["BasketLine"][];
       /** Format: decimal */
@@ -149,10 +278,28 @@ export interface components {
     BasketRequest: {
       items: components["schemas"]["BasketItemInput"][];
     };
+    /** @description A category as anyone may see it. The view gives `photo_edge` for the round photo. */
     Category: {
       /** Format: uuid */
       readonly id: string;
       name: string;
+      readonly photo: string | null;
+    };
+    Checkout: {
+      items: components["schemas"]["CheckoutItem"][];
+      fulfilment: components["schemas"]["FulfilmentEnum"];
+      payment_method: components["schemas"]["PaymentMethodEnum"];
+      phone: string;
+      email?: string;
+      address: components["schemas"]["Address"];
+      delivery_slot: components["schemas"]["DeliverySlot"];
+    };
+    /** @description One item as the phone sends it, in the same shape the basket prices it. */
+    CheckoutItem: {
+      /** Format: uuid */
+      product: string;
+      quantity: number;
+      missing_item_choice: components["schemas"]["MissingItemChoiceEnum"];
     };
     Day: {
       /** Format: time */
@@ -160,6 +307,21 @@ export interface components {
       /** Format: time */
       closes: string;
     };
+    DeliverySlot: {
+      /** Format: date */
+      date: string;
+      /** Format: time */
+      start: string;
+    };
+    DeliverySlotsResponse: {
+      slots: components["schemas"]["OfferedSlot"][];
+    };
+    /**
+     * @description * `pay_now` - Pay Now
+     *     * `confirm_first` - Confirm First
+     * @enum {string}
+     */
+    FulfilmentEnum: "pay_now" | "confirm_first";
     /**
      * @description * `red` - Red
      *     * `green` - Green
@@ -170,6 +332,11 @@ export interface components {
     Look: {
       header: components["schemas"]["HeaderEnum"];
     };
+    MarkItemAvailable: {
+      /** Format: uuid */
+      product: string;
+      available: boolean;
+    };
     /**
      * @description * `swap` - swap
      *     * `refund` - refund
@@ -177,6 +344,55 @@ export interface components {
      * @enum {string}
      */
     MissingItemChoiceEnum: "swap" | "refund" | "ask";
+    OfferedSlot: {
+      /** Format: date */
+      date: string;
+      /** Format: time */
+      start: string;
+      /** Format: time */
+      end: string;
+    };
+    /** @description An order as its own private page, the checkout response and the dashboard show it. */
+    Order: {
+      /** Format: uuid */
+      readonly id: string;
+      readonly reference: string;
+      status?: components["schemas"]["StatusEnum"];
+      fulfilment: components["schemas"]["FulfilmentEnum"];
+      payment_method: components["schemas"]["PaymentMethodEnum"];
+      readonly phone: string;
+      readonly email: string;
+      readonly address: {
+        [key: string]: string;
+      };
+      readonly delivery_slot: {
+        [key: string]: string;
+      };
+      /** Format: decimal */
+      subtotal: string;
+      /** Format: decimal */
+      confirmed_total?: string | null;
+      readonly items: components["schemas"]["OrderItem"][];
+      readonly payment: {
+        [key: string]: string;
+      } | null;
+      /** Format: date-time */
+      readonly created_at: string;
+    };
+    OrderItem: {
+      /** Format: uuid */
+      product: string;
+      name: string;
+      size?: string;
+      /** Format: decimal */
+      price: string;
+      quantity: number;
+      missing_item_choice: components["schemas"]["MissingItemChoiceEnum"];
+      available?: boolean | null;
+    };
+    PatchedStaffOrderItems: {
+      items?: components["schemas"]["MarkItemAvailable"][];
+    };
     PatchedStore: {
       name?: string;
       address?: string;
@@ -184,9 +400,16 @@ export interface components {
       logo?: string | null;
       look?: components["schemas"]["Look"];
       opening_hours?: components["schemas"]["Week"] | null;
+      bank_transfer?: components["schemas"]["BankTransfer"];
       /** @description How many products from the same category the product page shows. */
       similar_products?: number;
     };
+    /**
+     * @description * `paystack` - Paystack
+     *     * `bank_transfer` - Bank Transfer
+     * @enum {string}
+     */
+    PaymentMethodEnum: "paystack" | "bank_transfer";
     /**
      * @description A product as anyone may see it: whether it is out of stock, never how many there are.
      *
@@ -213,6 +436,13 @@ export interface components {
       is_staff: boolean;
       csrf_token: string;
     };
+    /**
+     * @description * `awaiting_confirmation` - Awaiting Confirmation
+     *     * `awaiting_payment` - Awaiting Payment
+     *     * `paid` - Paid
+     * @enum {string}
+     */
+    StatusEnum: "awaiting_confirmation" | "awaiting_payment" | "paid";
     Store: {
       name?: string;
       address?: string;
@@ -220,6 +450,7 @@ export interface components {
       logo?: string | null;
       look?: components["schemas"]["Look"];
       opening_hours?: components["schemas"]["Week"] | null;
+      bank_transfer?: components["schemas"]["BankTransfer"];
       /** @description How many products from the same category the product page shows. */
       similar_products?: number;
     };
@@ -281,6 +512,90 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Category"][];
+        };
+      };
+    };
+  };
+  checkout_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Checkout"];
+        "application/x-www-form-urlencoded": components["schemas"]["Checkout"];
+        "multipart/form-data": components["schemas"]["Checkout"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
+        };
+      };
+    };
+  };
+  delivery_slots_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeliverySlotsResponse"];
+        };
+      };
+    };
+  };
+  orders_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"][];
+        };
+      };
+    };
+  };
+  orders_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
         };
       };
     };
@@ -364,6 +679,75 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Session"];
+        };
+      };
+    };
+  };
+  staff_orders_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["PatchedStaffOrderItems"];
+        "application/x-www-form-urlencoded": components["schemas"]["PatchedStaffOrderItems"];
+        "multipart/form-data": components["schemas"]["PatchedStaffOrderItems"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
+        };
+      };
+    };
+  };
+  staff_orders_confirm_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
+        };
+      };
+    };
+  };
+  staff_orders_mark_transfer_received_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
         };
       };
     };
