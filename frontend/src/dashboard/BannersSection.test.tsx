@@ -13,6 +13,12 @@ const SALE: Banner = {
   position: 0,
 };
 
+function first<T>(list: T[]): T {
+  const item = list[0];
+  if (item === undefined) throw new Error("No field was found.");
+  return item;
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -103,4 +109,39 @@ test("each current banner gets its own form", async () => {
   expect(await screen.findByDisplayValue("Big sale")).toBeVisible();
   expect(await screen.findByDisplayValue("Other sale")).toBeVisible();
   expect(await screen.findAllByRole("button", { name: "Save" })).toHaveLength(2);
+});
+
+test("a banner's dates and position can be changed", async () => {
+  openShop("/dashboard/banners", { banners: [SALE] });
+
+  const starts = first(await screen.findAllByLabelText("Starts"));
+  fireEvent.change(starts, { target: { value: "2026-02-01" } });
+  fireEvent.change(first(screen.getAllByLabelText("Ends")), { target: { value: "2026-02-28" } });
+  fireEvent.change(first(screen.getAllByLabelText("Position")), { target: { value: "3" } });
+  fireEvent.click(first(screen.getAllByRole("button", { name: "Save" })));
+
+  expect(await screen.findByText(/^Saved\./)).toBeVisible();
+  expect(first(screen.getAllByLabelText("Starts"))).toHaveValue("2026-02-01");
+  expect(first(screen.getAllByLabelText("Position"))).toHaveValue(3);
+});
+
+test("a delete that cannot reach the backend says so", async () => {
+  openShop("/dashboard/banners", {
+    banners: [SALE],
+    unreachable: `/api/v1/banners/${SALE.id}/`,
+  });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+
+  expect(await screen.findByText("Failed to fetch")).toBeVisible();
+});
+
+test("a change refused for an ended sign-in says so", async () => {
+  openShop("/dashboard/banners", { banners: [SALE], refusal: { status: 403, body: {} } });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+  expect(
+    await screen.findByText("Your sign-in has ended. Reload this page to sign in again."),
+  ).toBeVisible();
 });
