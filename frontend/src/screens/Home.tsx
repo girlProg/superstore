@@ -1,4 +1,4 @@
-import type { Category, Product, Store } from "../api/types";
+import type { Banner, Category, Group, Product, Store } from "../api/types";
 import { useRead } from "../api/useRead";
 import { Band, StoreMark } from "../components/Band";
 import { Link } from "../components/Link";
@@ -23,8 +23,45 @@ function HomeBand({ store }: { store: Store }) {
   );
 }
 
+function BannersRow() {
+  const banners = useRead<Banner[]>("/api/v1/banners/");
+  if (banners.state !== "ready" || banners.data.length === 0) {
+    return null;
+  }
+  return (
+    <ul className="banner-row" aria-label="Promotions">
+      {banners.data.map((banner) => (
+        <li key={banner.id} className="banner-card">
+          <img src={banner.picture} alt={banner.words} />
+          <p>{banner.words}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// FR-18: a group inside the category shows its own products in its own row.
+function GroupBox({ group, products }: { group: Group; products: Product[] }) {
+  const heading = `group-${group.id}`;
+  return (
+    <li className="group-box" aria-labelledby={heading}>
+      <h3 id={heading}>{group.name}</h3>
+      <ProductRow products={products} />
+    </li>
+  );
+}
+
 function CategoryRow({ category, products }: { category: Category; products: Product[] }) {
   const heading = `row-${category.id}`;
+  const groups = useRead<Group[]>(`/api/v1/categories/${category.id}/groups/`);
+  const ready = groups.state === "ready" ? groups.data : [];
+  const groupRows = ready
+    .map((group) => ({
+      group,
+      products: products.filter((product) => product.group === group.id),
+    }))
+    .filter((row) => row.products.length > 0);
+  const ungrouped = products.filter((product) => product.group === null);
   return (
     <section aria-labelledby={heading}>
       <div className="row-head">
@@ -37,7 +74,14 @@ function CategoryRow({ category, products }: { category: Category; products: Pro
           <span aria-hidden="true">→</span>
         </Link>
       </div>
-      <ProductRow products={products} />
+      {ungrouped.length > 0 && <ProductRow products={ungrouped} />}
+      {groupRows.length > 0 && (
+        <ul className="group-row">
+          {groupRows.map(({ group, products: inGroup }) => (
+            <GroupBox key={group.id} group={group} products={inGroup} />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -92,6 +136,7 @@ export function Home({ store }: { store: Store }) {
     <>
       <HomeBand store={store} />
       <main className="sheet">
+        <BannersRow />
         <Shelf />
       </main>
     </>

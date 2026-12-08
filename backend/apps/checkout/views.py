@@ -1,9 +1,10 @@
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -13,12 +14,14 @@ from apps.checkout.serializers import (
     CheckoutSerializer,
     DeliverySlotsResponseSerializer,
     OrderSerializer,
+    OwnOrderListSerializer,
     StaffOrderItemsSerializer,
 )
 
 if TYPE_CHECKING:
-    from django.db.models import QuerySet
     from rest_framework.request import Request
+
+    from apps.accounts.models import User
 
 
 class DeliverySlotsView(APIView):
@@ -55,17 +58,29 @@ class OrderDetailView(generics.RetrieveAPIView[Order]):
     lookup_field = "id"
 
 
-class OrderListView(generics.ListAPIView[Order]):
-    """The dashboard's list of orders, for staff to act on."""
+class OrderListView(APIView):
+    """The dashboard's list of orders for staff to act on.
 
-    permission_classes = (IsAdminUser,)
-    serializer_class = OrderSerializer
-    filter_backends = ()
+    For a signed-in customer instead, their own past orders, including ones placed
+    before they signed in under the same phone number or email address.
+    """
 
-    def get_queryset(self) -> QuerySet[Order]:
-        queryset = Order.objects.prefetch_related("items")
-        order_status = self.request.query_params.get("status")
-        return queryset.filter(status=order_status) if order_status else queryset
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(responses=OrderSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        if request.user.is_staff:
+            queryset = Order.objects.prefetch_related("items")
+            order_status = request.query_params.get("status")
+            orders = queryset.filter(status=order_status) if order_status else queryset
+            return Response(OrderSerializer(orders, many=True).data)
+
+        customer = cast("User", request.user)
+        lookup = (
+            Q(customer_email=customer.email) if customer.email else Q(customer_phone=customer.phone)
+        )
+        orders = Order.objects.filter(lookup)
+        return Response(OwnOrderListSerializer({"orders": orders}).data)
 
 
 class StaffOrderItemsView(APIView):

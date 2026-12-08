@@ -1,7 +1,7 @@
 import type { Product } from "../api/types";
 import { addQuantity, useBasketItems } from "../basket/store";
 import { Link } from "./Link";
-import { Price } from "./Price";
+import { ProductPrice } from "./Price";
 
 function CardAdd({ product }: { product: Product }) {
   const items = useBasketItems();
@@ -39,7 +39,7 @@ export function ProductCard({ product }: { product: Product }) {
             <img src={product.photo} alt="" loading="lazy" />
           </span>
         )}
-        <Price price={product.price} />
+        <ProductPrice product={product} />
         <span className="card-name">{product.name}</span>
         {product.size !== "" && <span className="card-size">{product.size}</span>}
         {product.out_of_stock && <span className="out-mark">Out of stock</span>}
