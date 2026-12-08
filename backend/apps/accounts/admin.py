@@ -11,14 +11,14 @@ class UserAdmin(DjangoUserAdmin[User]):
     add_form = UserCreationForm
 
     ordering = ("email",)
-    list_display = ("email", "full_name", "is_active", "is_superuser")
+    list_display = ("email", "phone", "full_name", "is_active", "is_superuser")
     list_filter = ("is_active", "is_superuser")
-    search_fields = ("email", "full_name")
+    search_fields = ("email", "phone", "full_name")
     filter_horizontal = ()
     readonly_fields = ("last_login", "created_at", "updated_at")
 
     fieldsets = (
-        (None, {"fields": ("email", "password")}),
+        (None, {"fields": ("email", "phone", "password")}),
         ("Person", {"fields": ("full_name",)}),
         ("Access", {"fields": ("is_active", "is_superuser")}),
         ("Dates", {"fields": ("last_login", "created_at", "updated_at")}),
