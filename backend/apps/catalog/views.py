@@ -39,10 +39,29 @@ def shelf() -> QuerySet[Product]:
     )
 
 
-class CategoryList(generics.ListAPIView[Category]):
-    permission_classes = (AllowAny,)
+class CategoryList(generics.ListCreateAPIView[Category]):
+    """Every category to anyone; staff also add one (FR-13's dashboard section)."""
+
     serializer_class = CategorySerializer
     queryset = Category.objects.all()
+    filter_backends = ()
+
+    def get_permissions(self) -> Sequence[BasePermission]:
+        return [AllowAny() if self.request.method in SAFE_METHODS else IsAdminUser()]
+
+    def get_serializer_context(self) -> dict[str, Any]:
+        return {**super().get_serializer_context(), "photo_edge": ROUND_EDGE}
+
+
+class CategoryDetail(generics.RetrieveUpdateDestroyAPIView[Category]):
+    """Staff change or remove a category (FR-13's dashboard section)."""
+
+    serializer_class = CategorySerializer
+    queryset = Category.objects.all()
+    permission_classes = (IsAdminUser,)
+    filter_backends = ()
+    # No PUT: a change names only what it changes.
+    http_method_names = ("get", "head", "options", "patch", "delete")
 
     def get_serializer_context(self) -> dict[str, Any]:
         return {**super().get_serializer_context(), "photo_edge": ROUND_EDGE}

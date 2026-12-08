@@ -92,3 +92,32 @@ test("a category with no groups shows one plain row, as before", async () => {
   expect(screen.getByRole("link", { name: /Cheese puffs/ })).toBeVisible();
   expect(document.querySelector(".group-box")).not.toBeInTheDocument();
 });
+
+test("a category's own screen shows each group's row and the products in no group", async () => {
+  openShop(`/category/${DAIRY.id}`, {
+    categories: [DAIRY],
+    products: [EGG_PACK, CHEDDAR, PARSLEY],
+    groups: [EGGS, CHEESE],
+  });
+
+  expect(await screen.findByRole("heading", { name: "Eggs" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Cheese" })).toBeVisible();
+  expect(screen.getByRole("link", { name: /Parsley/ })).toBeVisible();
+});
+
+test("a category's own screen leaves out a group with no products", async () => {
+  openShop(`/category/${DAIRY.id}`, {
+    categories: [DAIRY],
+    products: [EGG_PACK],
+    groups: [EGGS, CHEESE],
+  });
+
+  expect(await screen.findByRole("heading", { name: "Eggs" })).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Cheese" })).not.toBeInTheDocument();
+});
+
+test("an address that is no category says so", async () => {
+  openShop("/category/0199b000-0000-7000-8000-0000000000ff", { categories: [DAIRY] });
+
+  expect(await screen.findByText("This category is not on the shelf.")).toBeVisible();
+});

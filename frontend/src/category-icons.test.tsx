@@ -8,6 +8,7 @@ const DAIRY: Category = {
   id: "0199b000-0000-7000-8000-000000000020",
   name: "Dairy and eggs",
   photo: "/media/small/192/dairy.webp",
+  position: 0,
 };
 
 const EGG_PACK: Product = {
