@@ -9,9 +9,10 @@ from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.catalog.models import Category, Product, ProductPhoto
+from apps.catalog.models import Category, Group, Product, ProductPhoto
 from apps.catalog.serializers import (
     CategorySerializer,
+    GroupSerializer,
     ProductPhotoMoveSerializer,
     ProductPhotoSerializer,
     ProductSerializer,
@@ -41,6 +42,17 @@ class CategoryList(generics.ListAPIView[Category]):
 
     def get_serializer_context(self) -> dict[str, Any]:
         return {**super().get_serializer_context(), "photo_edge": ROUND_EDGE}
+
+
+class GroupList(generics.ListAPIView[Group]):
+    """A category's own groups (FR-18)."""
+
+    permission_classes = (AllowAny,)
+    serializer_class = GroupSerializer
+    queryset = Group.objects.none()
+
+    def get_queryset(self) -> QuerySet[Group]:
+        return Group.objects.filter(category_id=self.kwargs["category_pk"])
 
 
 @extend_schema(parameters=[ShelfQuerySerializer])

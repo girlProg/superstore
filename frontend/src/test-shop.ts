@@ -3,16 +3,17 @@ import { render } from "@testing-library/react";
 import { createElement } from "react";
 
 import type {
+  ProductPhoto,
   Banner,
   Category,
   Fulfilment,
+  Group,
   MissingItemChoice,
   Order,
   OfferedSlot,
   Payment,
   PaymentMethod,
   Product,
-  ProductPhoto,
   Session,
   Store,
   Week,
@@ -33,7 +34,10 @@ export const PUFFS: Product = {
   photo: null,
   photos: [],
   category: SNACKS.id,
+  group: null,
   out_of_stock: false,
+  cut_price: null,
+  percent_off: null,
 };
 
 const day = { opens: "07:00", closes: "22:00" };
@@ -61,7 +65,17 @@ export const STORE: Store = {
   similar_products: 8,
 };
 
-export const STAFF: Session = { is_staff: true, csrf_token: "generated-token" };
+export const STAFF: Session = {
+  is_staff: true,
+  is_signed_in: true,
+  csrf_token: "generated-token",
+};
+
+export const VISITOR: Session = {
+  is_staff: false,
+  is_signed_in: false,
+  csrf_token: "generated-token",
+};
 
 export interface Sent {
   address: string;
@@ -79,6 +93,9 @@ interface Answers {
   photos?: Record<string, string[]>;
   // A product's own extra photos in the dashboard, keyed by the product's id.
   extraPhotos?: Record<string, ProductPhoto[]>;
+  groups?: (Group & { category: string })[];
+  // The code a customer is sent, checked by the sign-in screen's own mock.
+  code?: string;
   similar?: Product[];
   session?: Session;
   refusal?: { status: number; body: unknown };
@@ -158,6 +175,38 @@ function basket(body: unknown, products: Product[]): Promise<Response> {
     })),
     subtotal: subtotal.toFixed(2),
   });
+}
+
+function isAuthPost(address: string, init: RequestInit | undefined, path: string): boolean {
+  return address === path && init?.method === "POST";
+}
+
+function signIn(body: unknown, expectedCode: string): Promise<Response> {
+  const given = isRecord(body) ? body["code"] : undefined;
+  if (given !== expectedCode) {
+    return reply({ detail: "That code is wrong, expired, or already used." }, 400);
+  }
+  return reply({ is_staff: false, is_signed_in: true, csrf_token: STAFF.csrf_token });
+}
+
+// The sign-in screen's two requests, each recorded as `sent`, or null for
+// anything else, left for the caller to answer.
+function authResponse(
+  address: string,
+  init: RequestInit | undefined,
+  sent: Sent[],
+  code: string,
+): Promise<Response> | null {
+  if (isAuthPost(address, init, "/api/v1/auth/code/")) {
+    sent.push({ address, token: null, body: jsonBody(init) });
+    return reply({ detail: "If that address or number has an account, a code was sent." });
+  }
+  if (isAuthPost(address, init, "/api/v1/auth/sign-in/")) {
+    const body = jsonBody(init);
+    sent.push({ address, token: null, body });
+    return signIn(body, code);
+  }
+  return null;
 }
 
 function isoDate(moment: Date): string {
@@ -322,16 +371,32 @@ function checkoutResponse(
   return reply(order, 201);
 }
 
-function managedRead(
+function fixedAnswers(store: unknown, answers: Answers): Map<string, unknown> {
+  return new Map<string, unknown>([
+    ["/api/v1/store/", store],
+    ["/api/v1/session/", answers.session ?? STAFF],
+    ["/api/v1/categories/", answers.categories ?? [SNACKS]],
+    [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
+    ["/api/v1/delivery-slots/", { slots: answers.slots ?? defaultSlots() }],
+  ]);
+}
+
+function groupsAnswer(
   address: string,
-  banners: Banner[],
-  photos: Record<string, ProductPhoto[]>,
-): Promise<Response> | null {
-  if (address === "/api/v1/banners/") return reply(banners);
-  const photoListMatch = /^\/api\/v1\/products\/([^/]+)\/photos\/$/.exec(address);
-  if (photoListMatch === null) return null;
-  const own = photos[photoListMatch[1] ?? ""] ?? [];
-  return reply([...own].sort((left, right) => left.position - right.position));
+  groups: (Group & { category: string })[],
+): Promise<Response> | undefined {
+  const match = /^\/api\/v1\/categories\/([^/]+)\/groups\/$/.exec(address);
+  if (match === null) return undefined;
+  return reply(
+    groups.filter((group) => group.category === match[1]).map(({ id, name }) => ({ id, name })),
+  );
+}
+
+function orderAnswer(address: string, orders: Map<string, Order>): Promise<Response> | undefined {
+  const match = /^\/api\/v1\/orders\/([^/]+)\/$/.exec(address);
+  if (match === null) return undefined;
+  const order = orders.get(match[1] ?? "");
+  return order === undefined ? reply({ detail: "Not found." }, 404) : reply(order);
 }
 
 function noContent(): Promise<Response> {
@@ -443,6 +508,16 @@ function bannerResponse(
   if (created !== null) return created;
   const match = /^\/api\/v1\/banners\/([^/]+)\/$/.exec(address);
   return match === null ? null : bannerChanged(match, init, shop);
+}
+
+function photoListRead(
+  address: string,
+  photos: Record<string, ProductPhoto[]>,
+): Promise<Response> | undefined {
+  const match = /^\/api\/v1\/products\/([^/]+)\/photos\/$/.exec(address);
+  if (match === null) return undefined;
+  const own = photos[match[1] ?? ""] ?? [];
+  return reply([...own].sort((left, right) => left.position - right.position));
 }
 
 interface PhotoShop {
@@ -570,14 +645,19 @@ function photoResponse(
   );
 }
 
-function fixedAnswers(store: Store, answers: Answers): Map<string, unknown> {
-  return new Map<string, unknown>([
-    ["/api/v1/store/", store],
-    ["/api/v1/session/", answers.session ?? STAFF],
-    ["/api/v1/categories/", answers.categories ?? [SNACKS]],
-    [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
-    ["/api/v1/delivery-slots/", { slots: answers.slots ?? defaultSlots() }],
-  ]);
+// The reads that answer from what a test gave, or from what the dashboard changed.
+function managedRead(
+  address: string,
+  photos: Record<string, ProductPhoto[]>,
+  groups: (Group & { category: string })[] | undefined,
+  orders: Map<string, Order>,
+): Promise<Response> {
+  return (
+    photoListRead(address, photos) ??
+    groupsAnswer(address, groups ?? []) ??
+    orderAnswer(address, orders) ??
+    reply({ detail: "Not found." }, 404)
+  );
 }
 
 export function openShop(at: string, answers: Answers = {}): Sent[] {
@@ -587,60 +667,53 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
 
   const orders = new Map<string, Order>();
   if (answers.order !== undefined) orders.set(answers.order.id, answers.order);
+
   const banners = [...(answers.banners ?? [])];
   const photos: Record<string, ProductPhoto[]> = { ...(answers.extraPhotos ?? {}) };
-
-  const fixed = fixedAnswers(store, answers);
-
-  const orderRead = (address: string): Promise<Response> | null => {
-    const match = /^\/api\/v1\/orders\/([^/]+)\/$/.exec(address);
-    if (match === null) return null;
-    const order = orders.get(match[1] ?? "");
-    return order === undefined ? reply({ detail: "Not found." }, 404) : reply(order);
-  };
-
   const photosOf = (product: Product): string[] =>
     answers.photos?.[product.id] ?? (product.photo === null ? [] : [product.photo]);
+  const fixed = fixedAnswers(store, answers);
+  fixed.set("/api/v1/banners/", banners);
 
   const read = (address: string): Promise<Response> => {
-    const managed = managedRead(address, banners, photos);
-    if (managed !== null) return managed;
     if (fixed.has(address)) return reply(fixed.get(address));
     // A product's own page answers from `products`, so a test that changes a product
     // (out of stock, say) sees that change there too, not only in a list.
     const detail = products.find((product) => address === `/api/v1/products/${product.id}/`);
-    if (detail !== undefined) {
-      return reply({ ...detail, photos: photosOf(detail) });
-    }
+    if (detail !== undefined) return reply({ ...detail, photos: photosOf(detail) });
     if (address === "/api/v1/products/" || address.startsWith("/api/v1/products/?")) {
       return list(address, products, photosOf);
     }
-    return orderRead(address) ?? reply({ detail: "Not found." }, 404);
+    return managedRead(address, photos, answers.groups, orders);
   };
 
-  const posted = (address: string, init?: RequestInit): Promise<Response> | null => {
-    if (isBasketPost(address, init)) {
+  const specialCases: ((address: string, init?: RequestInit) => Promise<Response> | null)[] = [
+    // What a browser's fetch does when the connection is lost.
+    (address) =>
+      address === answers.unreachable ? Promise.reject(new TypeError("Failed to fetch")) : null,
+    (address, init) => {
+      if (!isBasketPost(address, init)) return null;
       const body = jsonBody(init);
       sent.push({ address, token: null, body });
       return basket(body, products);
-    }
-    if (address === "/api/v1/checkout/" && init?.method === "POST") {
+    },
+    (address, init) => authResponse(address, init, sent, answers.code ?? "123456"),
+    (address, init) => {
+      if (address !== "/api/v1/checkout/" || init?.method !== "POST") return null;
       const body = jsonBody(init);
       sent.push({ address, token: null, body });
       return checkoutResponse(body, products, answers, orders);
-    }
-    if (init === undefined) return null;
-    return (
-      bannerResponse(address, init, { banners, sent, answers }) ??
-      photoResponse(address, init, { photos, sent, answers })
-    );
-  };
+    },
+    (address, init) =>
+      init === undefined ? null : bannerResponse(address, init, { banners, sent, answers }),
+    (address, init) => photoResponse(address, init, { photos, sent, answers }),
+  ];
 
   vi.stubGlobal("fetch", (address: string, init?: RequestInit) => {
-    // What a browser's fetch does when the connection is lost.
-    if (address === answers.unreachable) return Promise.reject(new TypeError("Failed to fetch"));
-    const answered = posted(address, init);
-    if (answered !== null) return answered;
+    for (const specialCase of specialCases) {
+      const answer = specialCase(address, init);
+      if (answer !== null) return answer;
+    }
     if (init?.method !== "PATCH") return read(address);
     return patchResponse(address, init, store, answers, sent);
   });

@@ -4,7 +4,7 @@ import type { Product, Store } from "../api/types";
 import { useRead } from "../api/useRead";
 import { addQuantity } from "../basket/store";
 import { Notice } from "../components/Notice";
-import { Price } from "../components/Price";
+import { ProductPrice } from "../components/Price";
 import { ProductRow } from "../components/ProductCard";
 import { goBack } from "../router";
 
@@ -89,13 +89,13 @@ function ProductPhotos({ name, photos }: { name: string; photos: string[] }) {
 }
 
 function ProductArticle({ product }: { product: Product }) {
-  const { name, size, price, photos, out_of_stock: out } = product;
+  const { name, size, photos, out_of_stock: out } = product;
   return (
     <article className={out ? "product product-out" : "product"}>
       <ProductPhotos name={name} photos={photos} />
       <h1>{name}</h1>
       <p className="product-price">
-        <Price price={price} />
+        <ProductPrice product={product} />
       </p>
       {size !== "" && <p className="product-size">{size}</p>}
       {out && <p className="out-mark">Out of stock</p>}
