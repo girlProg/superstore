@@ -11,9 +11,17 @@ if TYPE_CHECKING:
 
 
 class CategorySerializer(serializers.ModelSerializer[Category]):
+    """A category as anyone may see it. The view gives `photo_edge` for the round photo."""
+
+    photo = serializers.SerializerMethodField()
+
     class Meta:
         model = Category
-        fields = ("id", "name")
+        fields = ("id", "name", "photo")
+
+    @extend_schema_field({"type": "string", "nullable": True})
+    def get_photo(self, category: Category) -> str | None:
+        return small_copy_url(category.photo, self.context["photo_edge"])
 
 
 class ProductSerializer(serializers.ModelSerializer[Product]):

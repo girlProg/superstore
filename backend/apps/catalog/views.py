@@ -17,7 +17,7 @@ from apps.catalog.serializers import (
     ProductSerializer,
     ShelfQuerySerializer,
 )
-from apps.pictures import CARD_EDGE, PAGE_EDGE
+from apps.pictures import CARD_EDGE, PAGE_EDGE, ROUND_EDGE
 from apps.store.models import StoreSettings
 
 if TYPE_CHECKING:
@@ -38,6 +38,9 @@ class CategoryList(generics.ListAPIView[Category]):
     permission_classes = (AllowAny,)
     serializer_class = CategorySerializer
     queryset = Category.objects.all()
+
+    def get_serializer_context(self) -> dict[str, Any]:
+        return {**super().get_serializer_context(), "photo_edge": ROUND_EDGE}
 
 
 @extend_schema(parameters=[ShelfQuerySerializer])

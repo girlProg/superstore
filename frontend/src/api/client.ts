@@ -46,6 +46,13 @@ export function post<T>(address: string, body: object): Promise<T> {
   return request<T>(address, { method: "POST", headers, body: JSON.stringify(body) });
 }
 
+/** Flattens a DRF validation error body, nested under its field names, into sentences. */
+export function errorSentences(body: unknown): string[] {
+  if (typeof body === "string") return [body];
+  if (typeof body !== "object" || body === null) return [];
+  return Object.values(body).flatMap(errorSentences);
+}
+
 function written<T>(
   method: "POST" | "PATCH",
   address: string,

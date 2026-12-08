@@ -64,6 +64,90 @@ test("swiping to a photo moves its dot to the shown one", async () => {
   expect(dots[2]).toHaveClass("photo-dot-shown");
 });
 
+test("clicking a dot shows that photo", async () => {
+  openShop(`/product/${PICTURED.id}`, {
+    products: [PICTURED],
+    photos: { [PICTURED.id]: PHOTOS },
+  });
+  await screen.findByRole("heading", { name: PICTURED.name });
+  const strip = scroller();
+  Object.defineProperty(strip, "clientWidth", { value: 300, configurable: true });
+  const scrollTo = vi.fn();
+  strip.scrollTo = scrollTo;
+
+  fireEvent.click(screen.getByRole("tab", { name: "Photo 3 of 3" }));
+
+  const dots = document.querySelectorAll(".photo-dot");
+  expect(dots[2]).toHaveClass("photo-dot-shown");
+  expect(scrollTo).toHaveBeenCalledWith({ left: 600, behavior: "smooth" });
+});
+
+test("a swipe left past the threshold moves to the next photo", async () => {
+  openShop(`/product/${PICTURED.id}`, {
+    products: [PICTURED],
+    photos: { [PICTURED.id]: PHOTOS },
+  });
+  await screen.findByRole("heading", { name: PICTURED.name });
+  const strip = scroller();
+  Object.defineProperty(strip, "clientWidth", { value: 300, configurable: true });
+  strip.scrollTo = vi.fn();
+
+  fireEvent.pointerDown(strip, { clientX: 200 });
+  fireEvent.pointerUp(strip, { clientX: 150 });
+
+  const dots = document.querySelectorAll(".photo-dot");
+  expect(dots[1]).toHaveClass("photo-dot-shown");
+});
+
+test("a swipe right past the threshold moves to the previous photo", async () => {
+  openShop(`/product/${PICTURED.id}`, {
+    products: [PICTURED],
+    photos: { [PICTURED.id]: PHOTOS },
+  });
+  await screen.findByRole("heading", { name: PICTURED.name });
+  const strip = scroller();
+  Object.defineProperty(strip, "clientWidth", { value: 300, configurable: true });
+  strip.scrollTo = vi.fn();
+  fireEvent.click(screen.getByRole("tab", { name: "Photo 2 of 3" }));
+
+  fireEvent.pointerDown(strip, { clientX: 100 });
+  fireEvent.pointerUp(strip, { clientX: 160 });
+
+  const dots = document.querySelectorAll(".photo-dot");
+  expect(dots[0]).toHaveClass("photo-dot-shown");
+});
+
+test("a short drag, under the swipe threshold, leaves the shown photo as it was", async () => {
+  openShop(`/product/${PICTURED.id}`, {
+    products: [PICTURED],
+    photos: { [PICTURED.id]: PHOTOS },
+  });
+  await screen.findByRole("heading", { name: PICTURED.name });
+  const strip = scroller();
+  Object.defineProperty(strip, "clientWidth", { value: 300, configurable: true });
+  strip.scrollTo = vi.fn();
+
+  fireEvent.pointerDown(strip, { clientX: 200 });
+  fireEvent.pointerUp(strip, { clientX: 190 });
+
+  const dots = document.querySelectorAll(".photo-dot");
+  expect(dots[0]).toHaveClass("photo-dot-shown");
+});
+
+test("a pointer up with no pointer down before it does nothing", async () => {
+  openShop(`/product/${PICTURED.id}`, {
+    products: [PICTURED],
+    photos: { [PICTURED.id]: PHOTOS },
+  });
+  await screen.findByRole("heading", { name: PICTURED.name });
+  const strip = scroller();
+
+  fireEvent.pointerUp(strip, { clientX: 150 });
+
+  const dots = document.querySelectorAll(".photo-dot");
+  expect(dots[0]).toHaveClass("photo-dot-shown");
+});
+
 test("a product with no photo at all shows its name on a plain tile, no dots", async () => {
   const noPhoto: Product = { ...PUFFS, category: SNACKS.id };
   openShop(`/product/${noPhoto.id}`, { products: [noPhoto] });
