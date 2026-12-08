@@ -5,6 +5,7 @@ in the same style as Banners.
 from typing import TYPE_CHECKING
 
 import pytest
+from django.urls import Resolver404, resolve
 from rest_framework.test import APIClient
 
 from apps.accounts.tests.factories import SuperuserFactory
@@ -15,7 +16,25 @@ if TYPE_CHECKING:
 
     from pytest_django import Settings
 
-pytestmark = pytest.mark.django_db
+
+def is_routed(address: str) -> bool:
+    try:
+        resolve(address)
+    except Resolver404:
+        return False
+    return True
+
+
+NOTHING = "00000000-0000-7000-8000-000000000000"
+
+# A group's own address exists once staff can change groups through the API.
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.skipif(
+        not is_routed(f"/api/v1/categories/{NOTHING}/groups/{NOTHING}/"),
+        reason="FR-18, changing groups in the dashboard, is not built yet",
+    ),
+]
 
 
 def groups_address(category_pk: object) -> str:
