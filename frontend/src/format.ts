@@ -34,3 +34,15 @@ export function todaysHours(week: Week, now: Date): string {
 export function productCount(number: number): string {
   return number === 1 ? "1 product" : `${String(number)} products`;
 }
+
+// A date already in the shop's own timezone: reading it back as a Date and letting
+// the browser re-resolve the zone could land on the day before or after.
+export function niceDate(date: string): string {
+  const [year = "1970", month = "1", day = "1"] = date.split("-");
+  const asDate = new Date(Number(year), Number(month) - 1, Number(day));
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(asDate);
+}
