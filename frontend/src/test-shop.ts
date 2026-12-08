@@ -392,7 +392,8 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
 
   const specialCases: ((address: string, init?: RequestInit) => Promise<Response> | null)[] = [
     // What a browser's fetch does when the connection is lost.
-    (address) => (address === answers.unreachable ? Promise.reject(new TypeError("Failed to fetch")) : null),
+    (address) =>
+      address === answers.unreachable ? Promise.reject(new TypeError("Failed to fetch")) : null,
     (address, init) => {
       if (!isBasketPost(address, init)) return null;
       const body = jsonBody(init);
