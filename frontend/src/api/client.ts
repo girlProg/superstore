@@ -16,7 +16,7 @@ function csrfToken(): string | null {
   return value === undefined ? null : decodeURIComponent(value);
 }
 
-async function request<T>(address: string, init?: RequestInit): Promise<T> {
+async function rawRequest(address: string, init?: RequestInit): Promise<Response> {
   const headers = new Headers(init?.headers);
   if (init?.method !== undefined && init.method !== "GET" && !headers.has("X-CSRFToken")) {
     const token = csrfToken();
@@ -29,6 +29,11 @@ async function request<T>(address: string, init?: RequestInit): Promise<T> {
     const body: unknown = await response.json().catch(() => null);
     throw new RequestFailed(response.status, body);
   }
+  return response;
+}
+
+async function request<T>(address: string, init?: RequestInit): Promise<T> {
+  const response = await rawRequest(address, init);
   return response.json().then((body: T) => body);
 }
 
@@ -41,12 +46,31 @@ export function post<T>(address: string, body: object): Promise<T> {
   return request<T>(address, { method: "POST", headers, body: JSON.stringify(body) });
 }
 
-export function patch<T>(address: string, token: string, change: object | FormData): Promise<T> {
+function written<T>(
+  method: "POST" | "PATCH",
+  address: string,
+  token: string,
+  change: object | FormData,
+): Promise<T> {
   const headers: Record<string, string> = { "X-CSRFToken": token };
   const isForm = change instanceof FormData;
   if (!isForm) {
     headers["Content-Type"] = "application/json";
   }
   const body = isForm ? change : JSON.stringify(change);
-  return request<T>(address, { method: "PATCH", headers, body });
+  return request<T>(address, { method, headers, body });
+}
+
+export function patch<T>(address: string, token: string, change: object | FormData): Promise<T> {
+  return written<T>("PATCH", address, token, change);
+}
+
+export function create<T>(address: string, token: string, change: object | FormData): Promise<T> {
+  return written<T>("POST", address, token, change);
+}
+
+export function destroy(address: string, token: string): Promise<null> {
+  return rawRequest(address, { method: "DELETE", headers: { "X-CSRFToken": token } }).then(
+    () => null,
+  );
 }
