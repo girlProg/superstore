@@ -202,16 +202,37 @@ def open_store(visitor: APIClient, staff: APIClient) -> dict[str, dict[str, str]
 _DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 
+BANK_DETAILS = {
+    "bank": "Generated Bank",
+    "account_name": "Cost Cutters Supermarket",
+    "account_number": "0123456789",
+}
+
+
 @pytest.fixture
 def bank_details(staff: APIClient) -> dict[str, str]:
-    details = {
-        "bank": "Generated Bank",
-        "account_name": "Cost Cutters Supermarket",
-        "account_number": "0123456789",
-    }
-    response = staff.patch(STORE, {"bank_transfer": details}, format="json")
+    response = staff.patch(STORE, {"bank_transfer": BANK_DETAILS}, format="json")
     assert response.status_code == 200, response.content
-    return details
+    return BANK_DETAILS
+
+
+def _ensure_bank_details() -> dict[str, str]:
+    """Set the store's bank transfer details, the way the bank_details fixture does.
+
+    "bank_transfer" is checkout()'s default payment method, and the ticket refuses it
+    until the store has these set, so checkout() calls this itself unless a test asks
+    it not to (ensure_bank_details=False), rather than every test needing the staff and
+    bank_details fixtures just to place an unrelated order.
+    """
+    user, _ = User.objects.get_or_create(
+        email="bank.details.setup@example.test",
+        defaults={"full_name": "Generated Manager", "is_superuser": True},
+    )
+    client = APIClient()
+    client.force_login(user)
+    response = client.patch(STORE, {"bank_transfer": BANK_DETAILS}, format="json")
+    assert response.status_code == 200, response.content
+    return BANK_DETAILS
 
 
 def a_slot(client: APIClient) -> dict[str, str]:
@@ -224,6 +245,7 @@ def a_slot(client: APIClient) -> dict[str, str]:
 
 def checkout(client: APIClient, items: list[dict[str, object]], **changed: object) -> Any:  # noqa: ANN401
     """Place an order. Needs the open_store fixture applied first, for a slot to offer."""
+    ensure_bank_details = changed.pop("ensure_bank_details", True)
     body = {
         "items": items,
         "phone": "+2348012345678",
@@ -232,6 +254,8 @@ def checkout(client: APIClient, items: list[dict[str, object]], **changed: objec
         "fulfilment": "pay_now",
         "payment_method": "bank_transfer",
     } | changed
+    if ensure_bank_details and body["payment_method"] == "bank_transfer":
+        _ensure_bank_details()
     return client.post(CHECKOUT, body, format="json")
 
 
@@ -632,7 +656,9 @@ def test_bank_transfer_is_refused_until_the_store_sets_its_details(
 ) -> None:
     puffs = add(snacks, "Cheese puffs")
 
-    response = checkout(visitor, [item(puffs)], payment_method="bank_transfer")
+    response = checkout(
+        visitor, [item(puffs)], payment_method="bank_transfer", ensure_bank_details=False
+    )
 
     assert response.status_code == 400, response.content
 
