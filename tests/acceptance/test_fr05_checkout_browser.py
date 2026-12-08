@@ -220,7 +220,9 @@ def test_email_is_shown_and_required_only_for_confirm_first(
 
     control(page, "Place order").tap()
 
-    expect(page.get_by_text(re.compile("email", re.IGNORECASE))).to_be_visible()
+    expect(
+        page.get_by_role("alert").filter(has_text=re.compile("email", re.IGNORECASE))
+    ).to_be_visible()
 
 
 def test_pay_now_with_bank_transfer_shows_the_account_to_pay_into(
