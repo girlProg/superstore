@@ -126,9 +126,7 @@ test("a refused change shows the backend's reason", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Save" }));
 
   expect(
-    await screen.findByText(
-      "The change was not saved. A category with this name already exists.",
-    ),
+    await screen.findByText("The change was not saved. A category with this name already exists."),
   ).toBeVisible();
 });
 
