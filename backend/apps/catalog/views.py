@@ -1,10 +1,10 @@
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.db.models import BooleanField, ExpressionWrapper, Q, QuerySet
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import SAFE_METHODS, AllowAny, IsAdminUser
 
 from apps.catalog.models import Category, Product
 from apps.catalog.serializers import (
@@ -15,6 +15,11 @@ from apps.catalog.serializers import (
 from apps.pictures import CARD_EDGE, PAGE_EDGE, ROUND_EDGE
 from apps.store.models import StoreSettings
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from rest_framework.permissions import BasePermission
+
 
 def shelf() -> QuerySet[Product]:
     return Product.objects.annotate(
@@ -22,10 +27,29 @@ def shelf() -> QuerySet[Product]:
     ).order_by("out_of_stock", "name", "size", "pk")
 
 
-class CategoryList(generics.ListAPIView[Category]):
-    permission_classes = (AllowAny,)
+class CategoryList(generics.ListCreateAPIView[Category]):
+    """Every category to anyone; staff also add one (FR-13's dashboard section)."""
+
     serializer_class = CategorySerializer
     queryset = Category.objects.all()
+    filter_backends = ()
+
+    def get_permissions(self) -> Sequence[BasePermission]:
+        return [AllowAny() if self.request.method in SAFE_METHODS else IsAdminUser()]
+
+    def get_serializer_context(self) -> dict[str, Any]:
+        return {**super().get_serializer_context(), "photo_edge": ROUND_EDGE}
+
+
+class CategoryDetail(generics.RetrieveUpdateDestroyAPIView[Category]):
+    """Staff change or remove a category (FR-13's dashboard section)."""
+
+    serializer_class = CategorySerializer
+    queryset = Category.objects.all()
+    permission_classes = (IsAdminUser,)
+    filter_backends = ()
+    # No PUT: a change names only what it changes.
+    http_method_names = ("get", "head", "options", "patch", "delete")
 
     def get_serializer_context(self) -> dict[str, Any]:
         return {**super().get_serializer_context(), "photo_edge": ROUND_EDGE}

@@ -87,7 +87,12 @@ def test_a_category_with_no_picture_shows_its_name_only(visitor: APIClient) -> N
 
     found = get(visitor, CATEGORIES)[0]
 
-    assert found == {"id": str(Category.objects.get().pk), "name": "Snacks", "photo": None}
+    assert found == {
+        "id": str(Category.objects.get().pk),
+        "name": "Snacks",
+        "photo": None,
+        "position": 0,
+    }
 
 
 @pytest.mark.usefixtures("pictures_built")

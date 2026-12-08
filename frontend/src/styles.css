@@ -621,6 +621,46 @@ h1 {
   opacity: 0.5;
 }
 
+.danger-button {
+  min-height: 44px;
+  padding-inline: 16px;
+  border: 1px solid #cfcfcf;
+  border-radius: 12px;
+  background: #fff;
+  color: #b3261e;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger-button:disabled {
+  opacity: 0.5;
+}
+
+.category-forms {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-form-preview {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.category-form-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.category-form-buttons .main-button {
+  flex: 1;
+}
+
 /* Search results have no visible heading to hold the count off the header. */
 .unseen + .count {
   padding-top: 18px;
