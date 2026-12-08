@@ -3,7 +3,7 @@ from decimal import Decimal
 import factory
 from factory.django import DjangoModelFactory
 
-from apps.catalog.models import Category, Product
+from apps.catalog.models import Category, Group, Product
 
 
 class CategoryFactory(DjangoModelFactory[Category]):
@@ -11,6 +11,14 @@ class CategoryFactory(DjangoModelFactory[Category]):
         model = Category
 
     name = factory.Sequence(lambda n: f"Generated category {n}")
+
+
+class GroupFactory(DjangoModelFactory[Group]):
+    class Meta:
+        model = Group
+
+    name = factory.Sequence(lambda n: f"Generated group {n}")
+    category: factory.SubFactory[Group, Category] = factory.SubFactory(CategoryFactory)
 
 
 class ProductFactory(DjangoModelFactory[Product]):

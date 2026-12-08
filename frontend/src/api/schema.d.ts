@@ -4,6 +4,72 @@
  */
 
 export interface paths {
+  "/api/v1/addresses/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["addresses_list"];
+    put?: never;
+    post: operations["addresses_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/code/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Send a one-time code to an email address or a phone number. */
+    post: operations["auth_code_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/sign-in/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Verify a one-time code, signing the visitor in and making the account. */
+    post: operations["auth_sign_in_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/sign-out/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["auth_sign_out_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/banners/": {
     parameters: {
       query?: never;
@@ -55,6 +121,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/basket/account/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The basket last saved against the account by signing in with one. */
+    get: operations["basket_account_retrieve"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/categories/": {
     parameters: {
       query?: never;
@@ -63,6 +146,23 @@ export interface paths {
       cookie?: never;
     };
     get: operations["categories_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/categories/{category_pk}/groups/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description A category's own groups (FR-18). */
+    get: operations["categories_groups_list"];
     put?: never;
     post?: never;
     delete?: never;
@@ -112,7 +212,12 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description The dashboard's list of orders, for staff to act on. */
+    /**
+     * @description The dashboard's list of orders for staff to act on.
+     *
+     *     For a signed-in customer instead, their own past orders, including ones placed
+     *     before they signed in under the same phone number or email address.
+     */
     get: operations["orders_list"];
     put?: never;
     post?: never;
@@ -275,6 +380,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AccountBasket: {
+      items: components["schemas"]["AccountBasketItem"][];
+      /** Format: decimal */
+      subtotal: string;
+    };
+    AccountBasketItem: {
+      /** Format: uuid */
+      product: string;
+      name: string;
+      size: string;
+      /** Format: decimal */
+      price: string;
+      quantity: number;
+      missing_item_choice: components["schemas"]["MissingItemChoiceEnum"];
+    };
     Address: {
       street_address: string;
       area: string;
@@ -349,6 +469,11 @@ export interface components {
       quantity: number;
       missing_item_choice: components["schemas"]["MissingItemChoiceEnum"];
     };
+    /** @description Exactly one of email or phone: the address a code is sent to. */
+    Contact: {
+      email?: string;
+      phone?: string;
+    };
     Day: {
       /** Format: time */
       opens: string;
@@ -370,6 +495,11 @@ export interface components {
      * @enum {string}
      */
     FulfilmentEnum: "pay_now" | "confirm_first";
+    Group: {
+      /** Format: uuid */
+      readonly id: string;
+      name: string;
+    };
     /**
      * @description * `red` - Red
      *     * `green` - Green
@@ -384,6 +514,9 @@ export interface components {
       /** Format: uuid */
       product: string;
       available: boolean;
+    };
+    Message: {
+      detail: string;
     };
     /**
      * @description * `swap` - swap
@@ -490,11 +623,29 @@ export interface components {
       readonly photo: string | null;
       /** Format: uuid */
       readonly category: string;
+      /** Format: uuid */
+      readonly group: string | null;
       readonly out_of_stock: boolean;
+      readonly cut_price: string | null;
+      readonly percent_off: number | null;
+    };
+    SavedAddress: {
+      /** Format: uuid */
+      readonly id: string;
+      street_address: string;
+      area: string;
+      landmark?: string;
     };
     Session: {
       is_staff: boolean;
+      is_signed_in: boolean;
       csrf_token: string;
+    };
+    SignIn: {
+      email?: string;
+      phone?: string;
+      code: string;
+      basket?: components["schemas"]["BasketRequest"];
     };
     /**
      * @description * `awaiting_confirmation` - Awaiting Confirmation
@@ -532,6 +683,118 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  addresses_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SavedAddress"][];
+        };
+      };
+    };
+  };
+  addresses_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SavedAddress"];
+        "application/x-www-form-urlencoded": components["schemas"]["SavedAddress"];
+        "multipart/form-data": components["schemas"]["SavedAddress"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SavedAddress"];
+        };
+      };
+    };
+  };
+  auth_code_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["Contact"];
+        "application/x-www-form-urlencoded": components["schemas"]["Contact"];
+        "multipart/form-data": components["schemas"]["Contact"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Message"];
+        };
+      };
+    };
+  };
+  auth_sign_in_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SignIn"];
+        "application/x-www-form-urlencoded": components["schemas"]["SignIn"];
+        "multipart/form-data": components["schemas"]["SignIn"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+    };
+  };
+  auth_sign_out_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No response body */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   banners_list: {
     parameters: {
       query?: never;
@@ -669,6 +932,25 @@ export interface operations {
       };
     };
   };
+  basket_account_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AccountBasket"];
+        };
+      };
+    };
+  };
   categories_list: {
     parameters: {
       query?: never;
@@ -684,6 +966,27 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Category"][];
+        };
+      };
+    };
+  };
+  categories_groups_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        category_pk: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Group"][];
         };
       };
     };

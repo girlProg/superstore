@@ -1,5 +1,6 @@
-"""The rules in the FR-01 and FR-13 notes in board/features.yaml, and ADR 0001 for ids."""
+"""The rules in the FR-01, FR-12, FR-13 and FR-18 notes in board/features.yaml, and ADR 0001."""
 
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -7,8 +8,8 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.db.models import ProtectedError
 
-from apps.catalog.models import Category, Product
-from apps.catalog.tests.factories import CategoryFactory, ProductFactory
+from apps.catalog.models import Category, Group, Product
+from apps.catalog.tests.factories import CategoryFactory, GroupFactory, ProductFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -118,3 +119,140 @@ def test_a_category_that_a_product_uses_cannot_be_deleted() -> None:
 
     with pytest.raises(ProtectedError):
         product.category.delete()
+
+
+# FR-18: groups inside a category.
+
+
+def test_a_product_may_belong_to_a_group_inside_its_category() -> None:
+    dairy = CategoryFactory.create(name="Dairy and eggs")
+    eggs = GroupFactory.create(name="Eggs", category=dairy)
+    product = ProductFactory.build(category=dairy, group=eggs)
+
+    product.full_clean()
+    product.save()
+    product.refresh_from_db()
+
+    assert product.group == eggs
+
+
+def test_a_product_with_no_group_still_belongs_to_its_category() -> None:
+    product = ProductFactory.create()
+
+    assert product.group is None
+    assert product.category is not None
+
+
+def test_a_products_group_must_be_inside_its_own_category() -> None:
+    dairy = CategoryFactory.create(name="Dairy and eggs")
+    snacks_group = GroupFactory.create(name="Crisps", category=CategoryFactory.create())
+    product = ProductFactory.build(category=dairy, group=snacks_group)
+
+    with pytest.raises(ValidationError, match="The group must be inside this product's own cate"):
+        product.full_clean()
+
+
+def test_two_groups_cannot_share_a_name_in_the_same_category_in_any_capitals() -> None:
+    dairy = CategoryFactory.create(name="Dairy and eggs")
+    GroupFactory.create(name="Eggs", category=dairy)
+
+    with pytest.raises(ValidationError, match="A group with this name already exists"):
+        Group(name="eggs", category=dairy).full_clean()
+
+
+def test_two_categories_may_each_have_a_group_with_the_same_name() -> None:
+    eggs_in_dairy = GroupFactory.create(name="Eggs", category=CategoryFactory.create())
+    other_category = CategoryFactory.create()
+    other_eggs = Group(name="Eggs", category=other_category)
+
+    other_eggs.full_clean()
+    other_eggs.save()
+
+    assert eggs_in_dairy.pk != other_eggs.pk
+
+
+def test_a_group_that_a_product_uses_cannot_be_deleted() -> None:
+    product = ProductFactory.create()
+    group = GroupFactory.create(category=product.category)
+    product.group = group
+    product.save()
+
+    with pytest.raises(ProtectedError):
+        group.delete()
+
+
+# FR-12: price cuts with the old price struck through.
+
+
+def test_a_cut_price_must_be_less_than_the_old_price() -> None:
+    product = ProductFactory.build(
+        price=Decimal("700.00"),
+        cut_price=Decimal("700.00"),
+        cut_starts=date(2026, 1, 1),
+        cut_ends=date(2026, 1, 31),
+    )
+
+    with pytest.raises(ValidationError, match="The cut price must be less than the old price"):
+        product.full_clean()
+
+
+@pytest.mark.parametrize("cut_price", [Decimal("0.00"), Decimal("-1.00")])
+def test_a_cut_price_must_be_more_than_zero(cut_price: Decimal) -> None:
+    product = ProductFactory.build(
+        price=Decimal("700.00"),
+        cut_price=cut_price,
+        cut_starts=date(2026, 1, 1),
+        cut_ends=date(2026, 1, 31),
+    )
+
+    with pytest.raises(ValidationError) as refused:
+        product.full_clean()
+    assert "cut_price" in refused.value.message_dict
+
+
+def test_a_cut_needs_a_price_and_both_dates_together() -> None:
+    product = ProductFactory.build(price=Decimal("700.00"), cut_price=Decimal("650.00"))
+
+    with pytest.raises(ValidationError, match="needs a cut price, a start date and an end date"):
+        product.full_clean()
+
+
+def test_a_cut_end_date_cannot_be_before_its_start_date() -> None:
+    product = ProductFactory.build(
+        price=Decimal("700.00"),
+        cut_price=Decimal("650.00"),
+        cut_starts=date(2026, 1, 31),
+        cut_ends=date(2026, 1, 1),
+    )
+
+    with pytest.raises(ValidationError, match="The end date cannot be before the start date"):
+        product.full_clean()
+
+
+def test_a_product_with_no_cut_has_no_active_cut() -> None:
+    assert ProductFactory.build().active_cut() is None
+
+
+def test_a_cut_outside_its_dates_is_not_active() -> None:
+    today = date(2026, 6, 15)
+    before = ProductFactory.build(
+        cut_price=Decimal("650.00"), cut_starts=date(2026, 7, 1), cut_ends=date(2026, 7, 31)
+    )
+    after = ProductFactory.build(
+        cut_price=Decimal("650.00"), cut_starts=date(2026, 5, 1), cut_ends=date(2026, 5, 31)
+    )
+
+    assert before.active_cut(today) is None
+    assert after.active_cut(today) is None
+
+
+def test_a_cut_inside_its_dates_shows_the_cut_price_and_the_percentage_off() -> None:
+    today = date(2026, 6, 15)
+    product = ProductFactory.build(
+        price=Decimal("700.00"),
+        cut_price=Decimal("525.00"),
+        cut_starts=today - timedelta(days=1),
+        cut_ends=today + timedelta(days=1),
+    )
+
+    assert product.active_cut(today) == (Decimal("525.00"), 25)
