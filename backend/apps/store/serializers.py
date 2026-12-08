@@ -1,10 +1,11 @@
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.core.files.storage import default_storage
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.pictures import LOGO_EDGE, UNREADABLE, shrink
-from apps.store.models import DAYS, HeaderColour, StoreSettings
+from apps.pictures import BANNER_EDGE, LOGO_EDGE, UNREADABLE, shrink, small_copy_url
+from apps.store.models import DAYS, Banner, HeaderColour, StoreSettings
 
 if TYPE_CHECKING:
     from datetime import time
@@ -90,3 +91,30 @@ class StoreSerializer(serializers.ModelSerializer[StoreSettings]):
             day: {end: moment.strftime("%H:%M") for end, moment in week[day].items()}
             for day in DAYS
         }
+
+
+class BannerPictureField(serializers.ImageField):
+    """Written as the uploaded file; read as the small copy's address."""
+
+    @extend_schema_field({"type": "string", "nullable": True})
+    def to_representation(self, value: File[Any]) -> str | None:
+        edge = self.context.get("photo_edge", BANNER_EDGE)
+        return small_copy_url(value, edge)  # type: ignore[arg-type]
+
+
+class BannerSerializer(serializers.ModelSerializer[Banner]):
+    """A promo banner (FR-11). The view gives `photo_edge` for the small copy shown."""
+
+    picture = BannerPictureField()
+
+    class Meta:
+        model = Banner
+        fields: ClassVar = ["id", "picture", "words", "starts", "ends", "position"]
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        starts = attrs.get("starts", getattr(self.instance, "starts", None))
+        ends = attrs.get("ends", getattr(self.instance, "ends", None))
+        if starts is not None and ends is not None and starts > ends:
+            message = "The end date cannot be before the start date."
+            raise serializers.ValidationError({"ends": message})
+        return attrs
