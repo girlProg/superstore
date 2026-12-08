@@ -159,7 +159,9 @@ export function CategoriesSection({ token }: { token: string }) {
   const { data, replace } = categories;
   const save = (saved: Category) => {
     const without = data.filter((each) => each.id !== saved.id);
-    replace([...without, saved].sort((left, right) => left.position - right.position));
+    replace(
+      [...without, saved].sort((left, right) => (left.position ?? 0) - (right.position ?? 0)),
+    );
   };
   const remove = (id: string) => {
     replace(data.filter((each) => each.id !== id));

@@ -1,8 +1,13 @@
 import uuid
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
+
+if TYPE_CHECKING:
+    from datetime import date
 
 SIMILAR_PRODUCTS_MOST = 50
 
@@ -46,3 +51,31 @@ class StoreSettings(models.Model):
 
     def __str__(self) -> str:
         return self.name or "Store settings"
+
+
+class Banner(models.Model):
+    """A promo banner on the home screen (FR-11), shown while today is within its dates."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    picture = models.ImageField(upload_to="banners/")
+    words = models.CharField(max_length=200)
+    starts = models.DateField()
+    ends = models.DateField()
+    position = models.PositiveIntegerField(
+        default=0, help_text="Staff set the order banners show in. Lower shows first."
+    )
+
+    class Meta:
+        ordering = ("position", "starts")
+
+    def __str__(self) -> str:
+        return self.words
+
+    def clean(self) -> None:
+        super().clean()
+        if self.starts is not None and self.ends is not None and self.starts > self.ends:
+            raise ValidationError({"ends": "The end date cannot be before the start date."})
+
+    def is_current(self, today: date | None = None) -> bool:
+        today = today if today is not None else timezone.localdate()
+        return self.starts <= today <= self.ends

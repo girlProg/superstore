@@ -136,6 +136,20 @@ class OrderSerializer(serializers.ModelSerializer[Order]):
         return payment_payload(order)
 
 
+class OwnOrderSerializer(serializers.ModelSerializer[Order]):
+    """An order as a signed-in customer's own past orders list shows it."""
+
+    placed_at = serializers.DateTimeField(source="created_at", read_only=True)
+
+    class Meta:
+        model = Order
+        fields: ClassVar = ["id", "reference", "status", "subtotal", "confirmed_total", "placed_at"]
+
+
+class OwnOrderListSerializer(serializers.Serializer[Any]):
+    orders = OwnOrderSerializer(many=True)
+
+
 class MarkItemAvailableSerializer(serializers.Serializer[Any]):
     product = serializers.PrimaryKeyRelatedField(queryset=Product.objects.all())
     available = serializers.BooleanField()

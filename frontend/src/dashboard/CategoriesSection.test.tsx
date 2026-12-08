@@ -148,3 +148,41 @@ test("each current category gets its own form", async () => {
   expect(await screen.findByDisplayValue("Snacks")).toBeVisible();
   expect(screen.getByDisplayValue("Drinks")).toBeVisible();
 });
+
+test("a category with no picture and no position shows blank fields", async () => {
+  const bare: Category = { id: SNACKS.id, name: "Bare", photo: null };
+  openShop("/dashboard/categories", { categories: [bare] });
+
+  expect(await screen.findByDisplayValue("Bare")).toBeVisible();
+  expect(first(screen.getAllByLabelText("Position"))).toHaveValue(0);
+  expect(document.querySelector(".category-form-preview")).not.toBeInTheDocument();
+});
+
+test("a category added beside others without positions keeps the list showing", async () => {
+  const bare: Category = { id: SNACKS.id, name: "Bare", photo: null };
+  const other: Category = {
+    id: "0199b000-0000-7000-9000-000000000002",
+    name: "Other",
+    photo: null,
+  };
+  openShop("/dashboard/categories", { categories: [bare, other] });
+
+  const names = await screen.findAllByLabelText("Name");
+  fireEvent.change(first(names.slice(-1)), { target: { value: "Fresh" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add category" }));
+
+  await waitFor(() => {
+    expect(screen.getAllByRole("button", { name: "Delete" })).toHaveLength(3);
+  });
+});
+
+test("a failure that is not a refusal shows its own words", async () => {
+  openShop("/dashboard/categories", {
+    categories: [SNACKS],
+    unreachable: `/api/v1/categories/${SNACKS.id}/`,
+  });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+  expect(await screen.findByText("Failed to fetch")).toBeVisible();
+});

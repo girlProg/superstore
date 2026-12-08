@@ -2,7 +2,9 @@ import type { components } from "./schema";
 
 // The generator marks a field optional when a request may leave it out; every
 // answer carries all of them.
-export type Category = Required<components["schemas"]["Category"]>;
+export type Category = Required<Omit<components["schemas"]["Category"], "position">> &
+  Pick<components["schemas"]["Category"], "position">;
+export type Group = components["schemas"]["Group"];
 export type Product = Required<components["schemas"]["Product"]>;
 export type Store = Required<components["schemas"]["Store"]>;
 export type Session = components["schemas"]["Session"];
@@ -13,6 +15,8 @@ export type MissingItemChoice = components["schemas"]["MissingItemChoiceEnum"];
 export type BasketItemInput = components["schemas"]["BasketItemInput"];
 export type BasketLine = components["schemas"]["BasketLine"];
 export type Basket = components["schemas"]["Basket"];
+export type Banner = Required<components["schemas"]["Banner"]>;
+export type ProductPhoto = Required<components["schemas"]["ProductPhoto"]>;
 export type Fulfilment = components["schemas"]["FulfilmentEnum"];
 export type PaymentMethod = components["schemas"]["PaymentMethodEnum"];
 export type OrderStatus = components["schemas"]["StatusEnum"];
