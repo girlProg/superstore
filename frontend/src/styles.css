@@ -255,6 +255,43 @@ h1 {
   color: #fff;
 }
 
+.banner-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 16px 16px 4px;
+  scrollbar-width: none;
+}
+
+.banner-card {
+  position: relative;
+  flex: none;
+  width: 260px;
+  overflow: hidden;
+  border-radius: 14px;
+  aspect-ratio: 16 / 9;
+}
+
+.banner-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.banner-card p {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 10px 12px;
+  background: linear-gradient(to top, rgb(0 0 0 / 55%), transparent);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #fff;
+}
+
 /* FR-13: a category with a round picture resets the plain-chip look above. */
 .chips a.category-icon {
   display: flex;
@@ -689,6 +726,52 @@ h1 {
 }
 
 .main-button:disabled {
+  opacity: 0.5;
+}
+
+/* FR-11: the dashboard's Banners section, a form per banner plus one to add another. */
+.banner-forms {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.banner-form {
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.banner-form-preview {
+  width: 100%;
+  max-height: 140px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.banner-form-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.banner-form-buttons .main-button {
+  flex: 1;
+}
+
+.danger-button {
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: #b3261e;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger-button:disabled {
   opacity: 0.5;
 }
 

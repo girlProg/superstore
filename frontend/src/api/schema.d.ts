@@ -70,6 +70,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/banners/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Every current banner to anyone; every banner, current or not, to staff (FR-11). */
+    get: operations["banners_list"];
+    put?: never;
+    /** @description Every current banner to anyone; every banner, current or not, to staff (FR-11). */
+    post: operations["banners_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/banners/{id}/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["banners_retrieve"];
+    put?: never;
+    post?: never;
+    delete: operations["banners_destroy"];
+    options?: never;
+    head?: never;
+    patch: operations["banners_partial_update"];
+    trace?: never;
+  };
   "/api/v1/basket/": {
     parameters: {
       query?: never;
@@ -371,6 +405,20 @@ export interface components {
       account_name: string;
       account_number: string;
     };
+    /** @description A promo banner (FR-11). The view gives `photo_edge` for the small copy shown. */
+    Banner: {
+      /** Format: uuid */
+      readonly id: string;
+      /** Format: uri */
+      picture: string;
+      words: string;
+      /** Format: date */
+      starts: string;
+      /** Format: date */
+      ends: string;
+      /** @description Staff set the order banners show in. Lower shows first. */
+      position?: number;
+    };
     Basket: {
       items: components["schemas"]["BasketLine"][];
       /** Format: decimal */
@@ -522,6 +570,20 @@ export interface components {
       quantity: number;
       missing_item_choice: components["schemas"]["MissingItemChoiceEnum"];
       available?: boolean | null;
+    };
+    /** @description A promo banner (FR-11). The view gives `photo_edge` for the small copy shown. */
+    PatchedBanner: {
+      /** Format: uuid */
+      readonly id?: string;
+      /** Format: uri */
+      picture?: string;
+      words?: string;
+      /** Format: date */
+      starts?: string;
+      /** Format: date */
+      ends?: string;
+      /** @description Staff set the order banners show in. Lower shows first. */
+      position?: number;
     };
     PatchedStaffOrderItems: {
       items?: components["schemas"]["MarkItemAvailable"][];
@@ -730,6 +792,118 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  banners_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Banner"][];
+        };
+      };
+    };
+  };
+  banners_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Banner"];
+        "application/x-www-form-urlencoded": components["schemas"]["Banner"];
+        "multipart/form-data": components["schemas"]["Banner"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Banner"];
+        };
+      };
+    };
+  };
+  banners_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Banner"];
+        };
+      };
+    };
+  };
+  banners_destroy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  banners_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["PatchedBanner"];
+        "application/x-www-form-urlencoded": components["schemas"]["PatchedBanner"];
+        "multipart/form-data": components["schemas"]["PatchedBanner"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Banner"];
+        };
       };
     };
   };

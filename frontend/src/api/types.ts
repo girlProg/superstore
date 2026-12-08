@@ -14,6 +14,7 @@ export type MissingItemChoice = components["schemas"]["MissingItemChoiceEnum"];
 export type BasketItemInput = components["schemas"]["BasketItemInput"];
 export type BasketLine = components["schemas"]["BasketLine"];
 export type Basket = components["schemas"]["Basket"];
+export type Banner = Required<components["schemas"]["Banner"]>;
 export type Fulfilment = components["schemas"]["FulfilmentEnum"];
 export type PaymentMethod = components["schemas"]["PaymentMethodEnum"];
 export type OrderStatus = components["schemas"]["StatusEnum"];

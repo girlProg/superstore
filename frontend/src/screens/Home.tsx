@@ -1,4 +1,4 @@
-import type { Category, Group, Product, Store } from "../api/types";
+import type { Banner, Category, Group, Product, Store } from "../api/types";
 import { useRead } from "../api/useRead";
 import { Band, StoreMark } from "../components/Band";
 import { Link } from "../components/Link";
@@ -20,6 +20,23 @@ function HomeBand({ store }: { store: Store }) {
       </div>
       <SearchBox storeName={store.name} />
     </Band>
+  );
+}
+
+function BannersRow() {
+  const banners = useRead<Banner[]>("/api/v1/banners/");
+  if (banners.state !== "ready" || banners.data.length === 0) {
+    return null;
+  }
+  return (
+    <ul className="banner-row" aria-label="Promotions">
+      {banners.data.map((banner) => (
+        <li key={banner.id} className="banner-card">
+          <img src={banner.picture} alt={banner.words} />
+          <p>{banner.words}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -119,6 +136,7 @@ export function Home({ store }: { store: Store }) {
     <>
       <HomeBand store={store} />
       <main className="sheet">
+        <BannersRow />
         <Shelf />
       </main>
     </>

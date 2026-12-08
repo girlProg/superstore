@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import { createElement } from "react";
 
 import type {
+  Banner,
   Category,
   Fulfilment,
   Group,
@@ -84,6 +85,7 @@ interface Answers {
   store?: Store;
   categories?: Category[];
   products?: Product[];
+  banners?: Banner[];
   groups?: (Group & { category: string })[];
   // The code a customer is sent, checked by the sign-in screen's own mock.
   code?: string;
@@ -386,6 +388,117 @@ function orderAnswer(address: string, orders: Map<string, Order>): Promise<Respo
   return order === undefined ? reply({ detail: "Not found." }, 404) : reply(order);
 }
 
+function noContent(): Promise<Response> {
+  return Promise.resolve(new Response(null, { status: 204 }));
+}
+
+function textOf(form: FormData, key: string): string {
+  const value = form.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+function pictureOf(form: FormData, previous: string): string {
+  const file = form.get("picture");
+  return file instanceof File ? `/media/generated/${file.name}` : previous;
+}
+
+function bannerOf(id: string, form: FormData, previous: string): Banner {
+  return {
+    id,
+    picture: pictureOf(form, previous),
+    words: textOf(form, "words"),
+    starts: textOf(form, "starts"),
+    ends: textOf(form, "ends"),
+    position: Number(textOf(form, "position")),
+  };
+}
+
+function formBody(init: RequestInit): FormData | null {
+  return init.body instanceof FormData ? init.body : null;
+}
+
+let bannerSeq = 0;
+
+interface BannerShop {
+  banners: Banner[];
+  sent: Sent[];
+  answers: Answers;
+}
+
+function bannerCreated(
+  address: string,
+  init: RequestInit,
+  shop: BannerShop,
+): Promise<Response> | null {
+  const form = formBody(init);
+  if (address !== "/api/v1/banners/" || init.method !== "POST" || form === null) return null;
+  const headers = new Headers(init.headers);
+  shop.sent.push({ address, token: headers.get("X-CSRFToken"), body: form });
+  const { refusal } = shop.answers;
+  if (refusal) return reply(refusal.body, refusal.status);
+  bannerSeq += 1;
+  const id = `0199b000-0000-7000-a000-${String(bannerSeq).padStart(12, "0")}`;
+  shop.banners.push(bannerOf(id, form, ""));
+  return reply(shop.banners[shop.banners.length - 1], 201);
+}
+
+function bannerDeleted(
+  index: number,
+  address: string,
+  token: string | null,
+  shop: BannerShop,
+): Promise<Response> {
+  shop.sent.push({ address, token, body: null });
+  shop.banners.splice(index, 1);
+  return noContent();
+}
+
+function bannerPatched(
+  index: number,
+  id: string,
+  init: RequestInit,
+  shop: BannerShop,
+): Promise<Response> | null {
+  const form = formBody(init);
+  if (init.method !== "PATCH" || form === null) return null;
+  const headers = new Headers(init.headers);
+  const address = `/api/v1/banners/${id}/`;
+  shop.sent.push({ address, token: headers.get("X-CSRFToken"), body: form });
+  const { refusal } = shop.answers;
+  if (refusal) return reply(refusal.body, refusal.status);
+  const updated = bannerOf(id, form, shop.banners[index]?.picture ?? "");
+  shop.banners[index] = updated;
+  return reply(updated);
+}
+
+function bannerChanged(
+  match: RegExpExecArray,
+  init: RequestInit,
+  shop: BannerShop,
+): Promise<Response> | null {
+  const id = match[1] ?? "";
+  const index = shop.banners.findIndex((each) => each.id === id);
+  if (index === -1) return reply({ detail: "Not found." }, 404);
+  if (init.method === "DELETE") {
+    const token = new Headers(init.headers).get("X-CSRFToken");
+    return bannerDeleted(index, match[0], token, shop);
+  }
+  return bannerPatched(index, id, init, shop);
+}
+
+// Staff create, edit and delete banners from the dashboard (FR-11); kept in `shop.banners`,
+// which the test's own answer seeded, so a later read sees what was just written.
+function bannerResponse(
+  address: string,
+  init: RequestInit,
+  shop: BannerShop,
+): Promise<Response> | null {
+  const created = bannerCreated(address, init, shop);
+  if (created !== null) return created;
+  const match = /^\/api\/v1\/banners\/([^/]+)\/$/.exec(address);
+  return match === null ? null : bannerChanged(match, init, shop);
+}
+
 export function openShop(at: string, answers: Answers = {}): Sent[] {
   const sent: Sent[] = [];
   const store = answers.store ?? STORE;
@@ -394,7 +507,9 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
   const orders = new Map<string, Order>();
   if (answers.order !== undefined) orders.set(answers.order.id, answers.order);
 
+  const banners = [...(answers.banners ?? [])];
   const fixed = fixedAnswers(store, answers);
+  fixed.set("/api/v1/banners/", banners);
 
   const read = (address: string): Promise<Response> => {
     if (fixed.has(address)) return reply(fixed.get(address));
@@ -429,6 +544,8 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
       sent.push({ address, token: null, body });
       return checkoutResponse(body, products, answers, orders);
     },
+    (address, init) =>
+      init === undefined ? null : bannerResponse(address, init, { banners, sent, answers }),
   ];
 
   vi.stubGlobal("fetch", (address: string, init?: RequestInit) => {
