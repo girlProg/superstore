@@ -470,6 +470,8 @@ h1 {
 .photo-dot {
   width: 6px;
   height: 6px;
+  padding: 0;
+  border: none;
   border-radius: 50%;
   background: var(--fill);
 }

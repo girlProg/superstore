@@ -44,8 +44,8 @@ def product_with_photo() -> Product:
 
 def test_the_product_page_lists_the_main_photo_first_then_the_extra_ones_in_order() -> None:
     puffs = product_with_photo()
-    ProductPhoto.objects.create(product=puffs, photo=photo("second.jpg"), order=1)
-    ProductPhoto.objects.create(product=puffs, photo=photo("first-extra.jpg"), order=0)
+    ProductPhoto.objects.create(product=puffs, photo=photo("second.jpg"), position=1)
+    ProductPhoto.objects.create(product=puffs, photo=photo("first-extra.jpg"), position=0)
 
     body = APIClient().get(f"/api/v1/products/{puffs.pk}/").json()
 
@@ -71,20 +71,20 @@ def test_a_product_with_no_photo_at_all_lists_none() -> None:
     assert body["photos"] == []
 
 
-def test_a_product_list_entry_still_shows_only_the_main_photo() -> None:
+def test_a_product_list_entry_shows_every_photo_too() -> None:
     puffs = product_with_photo()
-    ProductPhoto.objects.create(product=puffs, photo=photo("second.jpg"), order=0)
+    ProductPhoto.objects.create(product=puffs, photo=photo("second.jpg"), position=0)
 
     body = APIClient().get("/api/v1/products/").json()
 
-    assert "photos" not in body[0]
+    assert len(body[0]["photos"]) == 2
 
 
 def test_a_product_may_have_at_most_seven_extra_photos() -> None:
     puffs = ProductFactory.create(category=CategoryFactory.create())
     for order in range(MAX_EXTRA_PHOTOS):
-        ProductPhoto.objects.create(product=puffs, photo=photo(f"{order}.jpg"), order=order)
-    one_too_many = ProductPhoto(product=puffs, photo=photo("extra.jpg"), order=MAX_EXTRA_PHOTOS)
+        ProductPhoto.objects.create(product=puffs, photo=photo(f"{order}.jpg"), position=order)
+    one_too_many = ProductPhoto(product=puffs, photo=photo("extra.jpg"), position=MAX_EXTRA_PHOTOS)
 
     with pytest.raises(ValidationError, match="at most 7 extra photos"):
         one_too_many.full_clean()
@@ -92,10 +92,10 @@ def test_a_product_may_have_at_most_seven_extra_photos() -> None:
 
 def test_two_extra_photos_of_one_product_cannot_share_an_order() -> None:
     puffs = product_with_photo()
-    ProductPhoto.objects.create(product=puffs, photo=photo("first.jpg"), order=0)
+    ProductPhoto.objects.create(product=puffs, photo=photo("first.jpg"), position=0)
 
     with pytest.raises(ValidationError, match="cannot share an order"):
-        ProductPhoto(product=puffs, photo=photo("second.jpg"), order=0).full_clean()
+        ProductPhoto(product=puffs, photo=photo("second.jpg"), position=0).full_clean()
 
 
 def test_staff_add_an_extra_photo_in_the_admin(media_root: Path) -> None:
@@ -105,10 +105,10 @@ def test_staff_add_an_extra_photo_in_the_admin(media_root: Path) -> None:
 
     response = client.post(
         reverse("admin:catalog_productphoto_add"),
-        {"product": str(puffs.id), "photo": photo("extra.jpg"), "order": "0"},
+        {"product": str(puffs.id), "photo": photo("extra.jpg"), "position": "0"},
     )
 
     assert response.status_code == 302
     extra = ProductPhoto.objects.get()
-    assert (extra.product_id, extra.order) == (puffs.id, 0)
+    assert (extra.product_id, extra.position) == (puffs.id, 0)
     assert (media_root / "products" / "extra.jpg").is_file()

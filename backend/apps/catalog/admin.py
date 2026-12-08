@@ -62,7 +62,7 @@ class ProductAdmin(admin.ModelAdmin[Product]):
 class ProductPhotoAdmin(admin.ModelAdmin[ProductPhoto]):
     """An extra photo for a product, beyond its main one (FR-17)."""
 
-    list_display = ("product", "order")
-    list_editable = ("order",)
+    list_display = ("product", "position")
+    list_editable = ("position",)
     list_select_related = ("product",)
     autocomplete_fields = ("product",)

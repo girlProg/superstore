@@ -4,7 +4,6 @@ import type { components } from "./schema";
 // answer carries all of them.
 export type Category = components["schemas"]["Category"];
 export type Product = Required<components["schemas"]["Product"]>;
-export type ProductDetail = Required<components["schemas"]["ProductDetail"]>;
 export type Store = Required<components["schemas"]["Store"]>;
 export type Session = components["schemas"]["Session"];
 export type Week = components["schemas"]["Week"];

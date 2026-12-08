@@ -75,21 +75,21 @@ class ProductPhoto(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="extra_photos")
     photo = models.ImageField(upload_to="products/")
-    order = models.PositiveSmallIntegerField(default=0)
+    position = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
-        ordering = ("order",)
+        ordering = ("position",)
         constraints: ClassVar = [
             models.UniqueConstraint(
                 "product",
-                "order",
-                name="catalog_productphoto_product_order_unique",
+                "position",
+                name="catalog_productphoto_product_position_unique",
                 violation_error_message="Two extra photos of one product cannot share an order.",
             ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.product}, extra photo {self.order}"
+        return f"{self.product}, extra photo {self.position}"
 
     def clean(self) -> None:
         super().clean()

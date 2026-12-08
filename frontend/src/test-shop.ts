@@ -13,6 +13,7 @@ export const PUFFS: Product = {
   size: "Big",
   price: "1700.50",
   photo: null,
+  photos: [],
   category: SNACKS.id,
   out_of_stock: false,
 };
@@ -61,12 +62,16 @@ function reply(body: unknown, status = 200): Promise<Response> {
   return Promise.resolve(new Response(JSON.stringify(body), { status }));
 }
 
-function list(address: string, products: Product[]): Promise<Response> {
+function list(
+  address: string,
+  products: Product[],
+  photosOf: (product: Product) => string[],
+): Promise<Response> {
   const category = new URL(address, "http://localhost").searchParams.get("category");
   if (category !== null && !/^[0-9a-f-]{36}$/.test(category)) {
     return reply({ category: ["Must be a valid UUID."] }, 400);
   }
-  return reply(products);
+  return reply(products.map((product) => ({ ...product, photos: photosOf(product) })));
 }
 
 interface SentItem {
@@ -137,17 +142,19 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
   ]);
 
+  const photosOf = (product: Product): string[] =>
+    answers.photos?.[product.id] ?? (product.photo === null ? [] : [product.photo]);
+
   const read = (address: string): Promise<Response> => {
     if (fixed.has(address)) return reply(fixed.get(address));
     // A product's own page answers from `products`, so a test that changes a product
     // (out of stock, say) sees that change there too, not only in a list.
     const detail = products.find((product) => address === `/api/v1/products/${product.id}/`);
     if (detail !== undefined) {
-      const photos = answers.photos?.[detail.id] ?? (detail.photo === null ? [] : [detail.photo]);
-      return reply({ ...detail, photos });
+      return reply({ ...detail, photos: photosOf(detail) });
     }
     if (address === "/api/v1/products/" || address.startsWith("/api/v1/products/?")) {
-      return list(address, products);
+      return list(address, products, photosOf);
     }
     return reply({ detail: "Not found." }, 404);
   };

@@ -9,7 +9,6 @@ from rest_framework.permissions import AllowAny
 from apps.catalog.models import Category, Product
 from apps.catalog.serializers import (
     CategorySerializer,
-    ProductDetailSerializer,
     ProductSerializer,
     ShelfQuerySerializer,
 )
@@ -18,9 +17,13 @@ from apps.store.models import StoreSettings
 
 
 def shelf() -> QuerySet[Product]:
-    return Product.objects.annotate(
-        out_of_stock=ExpressionWrapper(Q(stock_level=0), output_field=BooleanField())
-    ).order_by("out_of_stock", "name", "size", "pk")
+    return (
+        Product.objects.annotate(
+            out_of_stock=ExpressionWrapper(Q(stock_level=0), output_field=BooleanField())
+        )
+        .order_by("out_of_stock", "name", "size", "pk")
+        .prefetch_related("extra_photos")
+    )
 
 
 class CategoryList(generics.ListAPIView[Category]):
@@ -51,11 +54,11 @@ class ProductList(generics.ListAPIView[Product]):
 
 class ProductDetail(generics.RetrieveAPIView[Product]):
     permission_classes = (AllowAny,)
-    serializer_class = ProductDetailSerializer
+    serializer_class = ProductSerializer
     filter_backends = ()
 
     def get_queryset(self) -> QuerySet[Product]:
-        return shelf().prefetch_related("extra_photos")
+        return shelf()
 
     def get_serializer_context(self) -> dict[str, Any]:
         return {**super().get_serializer_context(), "photo_edge": PAGE_EDGE}

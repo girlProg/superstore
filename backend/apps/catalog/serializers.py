@@ -21,24 +21,25 @@ class ProductSerializer(serializers.ModelSerializer[Product]):
 
     category = serializers.UUIDField(source="category_id", read_only=True)
     photo = serializers.SerializerMethodField()
+    photos = serializers.SerializerMethodField()
     out_of_stock = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Product
-        fields: ClassVar = ["id", "name", "size", "price", "photo", "category", "out_of_stock"]
+        fields: ClassVar = [
+            "id",
+            "name",
+            "size",
+            "price",
+            "photo",
+            "photos",
+            "category",
+            "out_of_stock",
+        ]
 
     @extend_schema_field({"type": "string", "nullable": True})
     def get_photo(self, product: Product) -> str | None:
         return small_copy_url(product.photo, self.context["photo_edge"])
-
-
-class ProductDetailSerializer(ProductSerializer):
-    """A product's own page: every photo it has, the main one first (FR-17)."""
-
-    photos = serializers.SerializerMethodField()
-
-    class Meta(ProductSerializer.Meta):
-        fields: ClassVar = [*ProductSerializer.Meta.fields, "photos"]
 
     @extend_schema_field({"type": "array", "items": {"type": "string"}})
     def get_photos(self, product: Product) -> list[str]:
