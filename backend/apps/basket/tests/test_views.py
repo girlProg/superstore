@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 from rest_framework.test import APIClient
 
+from apps.accounts.tests.factories import SuperuserFactory
 from apps.catalog.tests.factories import ProductFactory
 
 pytestmark = pytest.mark.django_db
@@ -56,3 +57,18 @@ def test_two_lines_for_the_same_product_are_priced_and_kept_apart() -> None:
     body = response.json()
     assert len(body["items"]) == 2
     assert Decimal(body["subtotal"]) == Decimal("300.00")
+
+
+# A signed-in browser's session cookie makes Django demand proof the write came from the
+# shop's own page (FR-04's basket bar reaches this for a staff member browsing the shop).
+def test_a_signed_in_session_can_price_a_basket_with_the_session_token() -> None:
+    browser = APIClient(enforce_csrf_checks=True)
+    browser.force_login(SuperuserFactory.create())
+    puffs = ProductFactory.create()
+    items = {"items": [{"product": str(puffs.pk), "quantity": 1, "missing_item_choice": "swap"}]}
+
+    refused = browser.post(BASKET, items, format="json")
+    token = browser.get("/api/v1/session/").json()["csrf_token"]
+    priced = browser.post(BASKET, items, format="json", headers={"X-CSRFToken": token})
+
+    assert (refused.status_code, priced.status_code) == (403, 200)
