@@ -66,6 +66,62 @@ function list(address: string, products: Product[]): Promise<Response> {
   return reply(products);
 }
 
+interface SentItem {
+  product: string;
+  quantity: number;
+  missing_item_choice: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isSentItem(value: unknown): value is SentItem {
+  if (!isRecord(value)) return false;
+  const { product, quantity, missing_item_choice: choice } = value;
+  return typeof product === "string" && typeof quantity === "number" && typeof choice === "string";
+}
+
+function sentItems(body: unknown): SentItem[] {
+  if (!isRecord(body) || !Array.isArray(body["items"])) return [];
+  return body["items"].filter(isSentItem);
+}
+
+function isBasketPost(address: string, init?: RequestInit): boolean {
+  return address === "/api/v1/basket/" && init?.method === "POST";
+}
+
+function jsonBody(init?: RequestInit): unknown {
+  return typeof init?.body === "string" ? JSON.parse(init.body) : null;
+}
+
+// Prices exactly as the real endpoint does, from the shop's own products, so any
+// test can basket a product without writing out its own pricing answer.
+function basket(body: unknown, products: Product[]): Promise<Response> {
+  const lines = sentItems(body)
+    .map((sent) => {
+      const product = products.find((each) => each.id === sent.product);
+      return product === undefined ? null : { sent, product };
+    })
+    .filter((line) => line !== null);
+  const subtotal = lines.reduce(
+    (total, { sent, product }) => total + Number(product.price) * sent.quantity,
+    0,
+  );
+  return reply({
+    items: lines.map(({ sent, product }) => ({
+      product: product.id,
+      name: product.name,
+      size: product.size,
+      photo: product.photo,
+      price: product.price,
+      quantity: sent.quantity,
+      missing_item_choice: sent.missing_item_choice,
+    })),
+    subtotal: subtotal.toFixed(2),
+  });
+}
+
 export function openShop(at: string, answers: Answers = {}): Sent[] {
   const sent: Sent[] = [];
   const store = answers.store ?? STORE;
@@ -75,12 +131,15 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
     ["/api/v1/store/", store],
     ["/api/v1/session/", answers.session ?? STAFF],
     ["/api/v1/categories/", [SNACKS]],
-    [`/api/v1/products/${PUFFS.id}/`, PUFFS],
     [`/api/v1/products/${PUFFS.id}/similar/`, answers.similar ?? []],
   ]);
 
   const read = (address: string): Promise<Response> => {
     if (fixed.has(address)) return reply(fixed.get(address));
+    // A product's own page answers from `products`, so a test that changes a product
+    // (out of stock, say) sees that change there too, not only in a list.
+    const detail = products.find((product) => address === `/api/v1/products/${product.id}/`);
+    if (detail !== undefined) return reply(detail);
     if (address === "/api/v1/products/" || address.startsWith("/api/v1/products/?")) {
       return list(address, products);
     }
@@ -90,6 +149,11 @@ export function openShop(at: string, answers: Answers = {}): Sent[] {
   vi.stubGlobal("fetch", (address: string, init?: RequestInit) => {
     // What a browser's fetch does when the connection is lost.
     if (address === answers.unreachable) return Promise.reject(new TypeError("Failed to fetch"));
+    if (isBasketPost(address, init)) {
+      const body = jsonBody(init);
+      sent.push({ address, token: null, body });
+      return basket(body, products);
+    }
     if (init?.method !== "PATCH") return read(address);
     const headers = new Headers(init.headers);
     sent.push({ address, token: headers.get("X-CSRFToken"), body: init.body });

@@ -22,6 +22,11 @@ export function read<T>(address: string): Promise<T> {
   return request<T>(address);
 }
 
+export function post<T>(address: string, body: object): Promise<T> {
+  const headers = { "Content-Type": "application/json" };
+  return request<T>(address, { method: "POST", headers, body: JSON.stringify(body) });
+}
+
 export function patch<T>(address: string, token: string, change: object | FormData): Promise<T> {
   const headers: Record<string, string> = { "X-CSRFToken": token };
   const isForm = change instanceof FormData;
