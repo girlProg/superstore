@@ -46,7 +46,7 @@ class SignInSerializer(serializers.Serializer[Any]):
         return {**attrs, **_one_contact(attrs)}
 
 
-class AddressSerializer(serializers.ModelSerializer[Address]):
+class SavedAddressSerializer(serializers.ModelSerializer[Address]):
     class Meta:
         model = Address
         fields = ("id", "street_address", "area", "landmark")
@@ -54,7 +54,7 @@ class AddressSerializer(serializers.ModelSerializer[Address]):
 
 
 class AddressListSerializer(serializers.Serializer[Any]):
-    addresses = AddressSerializer(many=True)
+    addresses = SavedAddressSerializer(many=True)
 
 
 class AccountBasketItemSerializer(serializers.Serializer[Any]):

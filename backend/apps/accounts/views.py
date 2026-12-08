@@ -16,9 +16,9 @@ from apps.accounts.models import AccountBasket, Address, User
 from apps.accounts.serializers import (
     AccountBasketSerializer,
     AddressListSerializer,
-    AddressSerializer,
     ContactSerializer,
     MessageSerializer,
+    SavedAddressSerializer,
     SessionSerializer,
     SignInSerializer,
 )
@@ -109,7 +109,7 @@ class SignOutView(APIView):
 
 
 class AddressListCreateView(generics.ListCreateAPIView[Address]):
-    serializer_class = AddressSerializer
+    serializer_class = SavedAddressSerializer
     permission_classes = (IsAuthenticated,)
 
     def get_queryset(self) -> Any:  # noqa: ANN401

@@ -25,7 +25,9 @@ questions:
     text: >-
       Reference pictures for our own staff dashboard. None exist yet. The owner gives them
       (kept outside the repository, as the four store pictures are), and no dashboard screen
-      is built before then.
+      is built before then. On 2026-12-08 the owner made an exception: the staff sections for
+      banners (FR-11), category pictures and order (FR-13), groups (FR-18) and product photos
+      (FR-17) are built in the dashboard's existing style without a reference picture.
     answered: true
 
 tickets:
