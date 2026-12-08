@@ -17,6 +17,7 @@ CARD_EDGE = 480
 PAGE_EDGE = 1080
 LOGO_EDGE = 512
 BANNER_EDGE = 960
+ROUND_EDGE = 192
 
 UNREADABLE = (OSError, ValueError, Image.DecompressionBombError)
 

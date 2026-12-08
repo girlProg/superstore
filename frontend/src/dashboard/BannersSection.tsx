@@ -1,7 +1,7 @@
 import type { SyntheticEvent } from "react";
 import { useState } from "react";
 
-import { create, destroy, patch, RequestFailed } from "../api/client";
+import { create, destroy, errorSentences, patch, RequestFailed } from "../api/client";
 import type { Banner } from "../api/types";
 import { useRead } from "../api/useRead";
 import { Notice } from "../components/Notice";
@@ -32,12 +32,6 @@ function draftOf(banner: Banner | null): Draft {
   };
 }
 
-function sentences(body: unknown): string[] {
-  if (typeof body === "string") return [body];
-  if (typeof body !== "object" || body === null) return [];
-  return Object.values(body).flatMap(sentences);
-}
-
 function whyNotSaved(error: unknown): string {
   if (!(error instanceof RequestFailed)) {
     return error instanceof Error ? error.message : "The change was not saved.";
@@ -45,7 +39,7 @@ function whyNotSaved(error: unknown): string {
   if (error.status === 401 || error.status === 403) {
     return "Your sign-in has ended. Reload this page to sign in again.";
   }
-  const reasons = error.status === 400 ? sentences(error.body).join(" ") : "";
+  const reasons = error.status === 400 ? errorSentences(error.body).join(" ") : "";
   return `The change was not saved. ${reasons}`.trim();
 }
 

@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/v1/", include("apps.basket.urls")),
     path("api/v1/", include("apps.catalog.urls")),
     path("api/v1/", include("apps.store.urls")),
+    path("api/v1/", include("apps.checkout.urls")),
     path(settings.ADMIN_PATH, admin.site.urls),
 ]
 

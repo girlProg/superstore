@@ -9,7 +9,9 @@ import { Dashboard } from "./dashboard/Dashboard";
 import { useAddress } from "./router";
 import { BasketScreen } from "./screens/Basket";
 import { CategoryScreen } from "./screens/Category";
+import { CheckoutScreen } from "./screens/Checkout";
 import { Home } from "./screens/Home";
+import { OrderScreen } from "./screens/Order";
 import { ProductPage } from "./screens/ProductPage";
 import { SearchScreen } from "./screens/Search";
 
@@ -29,6 +31,10 @@ function ShopScreen({ store, first, second }: { store: Store; first: string; sec
       return <ProductPage key={second} store={store} id={second} />;
     case "basket":
       return <BasketScreen store={store} />;
+    case "checkout":
+      return <CheckoutScreen store={store} />;
+    case "orders":
+      return <OrderScreen store={store} id={second} />;
     default:
       return <Home store={store} />;
   }
@@ -61,7 +67,10 @@ export function App() {
   return (
     <>
       <Screen store={store.data} onSaved={store.replace} />
-      {first !== "dashboard" && first !== "basket" && <BasketBar items={basketItems} />}
+      {first !== "dashboard" &&
+        first !== "basket" &&
+        first !== "checkout" &&
+        first !== "orders" && <BasketBar items={basketItems} />}
     </>
   );
 }
