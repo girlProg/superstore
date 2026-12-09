@@ -13,6 +13,13 @@ test("a refusal that is not a validation error gives no specific reason", () => 
   expect(whyNotPlaced(error)).toBe("The order could not be placed.");
 });
 
+test("a payment provider failure reads out the server's reason", () => {
+  const error = new RequestFailed(502, { detail: "Paystack could not start the payment." });
+  expect(whyNotPlaced(error)).toBe(
+    "The order could not be placed. Paystack could not start the payment.",
+  );
+});
+
 test("a connection failure gives its own message", () => {
   expect(whyNotPlaced(new TypeError("Failed to fetch"))).toBe("Failed to fetch");
 });

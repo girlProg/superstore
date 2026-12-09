@@ -9,6 +9,8 @@ export function whyNotPlaced(error: unknown): string {
   if (!(error instanceof RequestFailed)) {
     return error instanceof Error ? error.message : "The order could not be placed.";
   }
-  const reasons = error.status === 400 ? errorSentences(error.body).join(" ") : "";
+  // 400: the order itself was wrong; 502: Paystack could not start the payment.
+  const explained = error.status === 400 || error.status === 502;
+  const reasons = explained ? errorSentences(error.body).join(" ") : "";
   return `The order could not be placed. ${reasons}`.trim();
 }

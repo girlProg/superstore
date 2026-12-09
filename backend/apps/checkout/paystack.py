@@ -16,6 +16,9 @@ from typing import Any
 from django.conf import settings
 
 TIMEOUT = 15
+# Paystack sits behind Cloudflare, which refuses Python's default "Python-urllib" agent
+# with a 403 ("error code: 1010") before the key is even read.
+USER_AGENT = "Superstore/1.0"
 
 
 class PaystackError(Exception):
@@ -64,6 +67,7 @@ def _call(method: str, path: str, payload: dict[str, Any] | None = None) -> dict
         headers={
             "Authorization": f"Bearer {settings.PAYSTACK_SECRET_KEY}",
             "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
         },
     )
     try:

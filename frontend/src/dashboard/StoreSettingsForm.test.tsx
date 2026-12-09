@@ -102,7 +102,27 @@ test("what staff type is what is sent", async () => {
       look: { header: "white" },
       opening_hours: null,
       similar_products: 12,
+      bank_transfer: STORE.bank_transfer,
     }),
+  );
+});
+
+// FR-05: staff set the account a bank transfer goes to.
+test("the bank transfer account is sent as typed", async () => {
+  const sent = openShop("/dashboard/store", {
+    store: { ...STORE, bank_transfer: { bank: "", account_name: "", account_number: "" } },
+  });
+
+  fireEvent.change(await screen.findByLabelText("Bank"), { target: { value: "Generated Bank" } });
+  fireEvent.change(screen.getByLabelText("Account name"), { target: { value: "Generated Ltd" } });
+  fireEvent.change(screen.getByLabelText("Account number"), { target: { value: "0123456789" } });
+  save();
+
+  await waitFor(() => {
+    expect(sent).toHaveLength(1);
+  });
+  expect(sent[0]?.body).toContain(
+    '"bank_transfer":{"bank":"Generated Bank","account_name":"Generated Ltd","account_number":"0123456789"}',
   );
 });
 

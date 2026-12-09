@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import json
 import urllib.error
+import urllib.request
 from decimal import Decimal
 from typing import Any, Self
 
@@ -78,3 +79,21 @@ def test_a_transport_failure_raises_paystack_error(monkeypatch: pytest.MonkeyPat
 
     with pytest.raises(paystack.PaystackError):
         paystack.verify_transaction("ref-1")
+
+
+def test_calls_name_the_shop_rather_than_pythons_default_agent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Paystack's Cloudflare edge answers "Python-urllib" with 403 "error code: 1010".
+    seen: list[str] = []
+
+    def records(request: urllib.request.Request, **_kwargs: object) -> _FakeResponse:
+        seen.append(request.get_header("User-agent", ""))
+        return _FakeResponse({"status": True, "data": {"status": "success", "amount": 100}})
+
+    monkeypatch.setattr("urllib.request.urlopen", records)
+
+    paystack.verify_transaction("ref-1")
+
+    assert seen == [paystack.USER_AGENT]
+    assert not seen[0].startswith("Python-urllib")
