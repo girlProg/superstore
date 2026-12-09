@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 
 import type { Product, Store } from "../api/types";
 import { useRead } from "../api/useRead";
-import { addQuantity } from "../basket/store";
+import { addQuantity, useBasketItems } from "../basket/store";
+import { Link } from "../components/Link";
 import { Notice } from "../components/Notice";
 import { ProductPrice } from "../components/Price";
 import { ProductRow } from "../components/ProductCard";
@@ -103,11 +104,24 @@ function ProductArticle({ product }: { product: Product }) {
   );
 }
 
+// The floating basket button would cover the add bar here, so the page says itself
+// what is already in the basket and links there.
+function InBasket({ id }: { id: string }) {
+  const held = useBasketItems()[id]?.quantity ?? 0;
+  if (held === 0) return null;
+  return (
+    <p className="in-basket" role="status">
+      {held} in your basket · <Link to="/basket">View basket</Link>
+    </p>
+  );
+}
+
 function AddToBasket({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1);
   if (product.out_of_stock) return null;
   return (
     <div className="add-bar">
+      <InBasket id={product.id} />
       <span className="stepper stepper-page">
         <button
           type="button"

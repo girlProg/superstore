@@ -49,14 +49,20 @@ function Payment({ order }: { order: Order }) {
     );
   }
   return (
-    <div className="summary-row">
-      <span className="summary-words">
-        <span className="summary-title">{payment.bank}</span>
-        <span className="summary-items">{payment.account_name}</span>
-        <span className="summary-items">{payment.account_number}</span>
-        <span className="summary-items">Reference: {payment.reference}</span>
-      </span>
-    </div>
+    <>
+      <p className="told">
+        Transfer <Price price={order.confirmed_total ?? order.subtotal} /> to this account, with the
+        reference, so the store can match it.
+      </p>
+      <div className="summary-row">
+        <span className="summary-words">
+          <span className="summary-title">{payment.bank}</span>
+          <span className="summary-items">{payment.account_name}</span>
+          <span className="summary-items">{payment.account_number}</span>
+          <span className="summary-items">Reference: {payment.reference}</span>
+        </span>
+      </div>
+    </>
   );
 }
 

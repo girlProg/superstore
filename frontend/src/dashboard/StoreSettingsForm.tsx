@@ -2,6 +2,7 @@ import type { SyntheticEvent } from "react";
 import { useState } from "react";
 
 import type { HeaderColour, Store } from "../api/types";
+import { BankFields } from "./BankFields";
 import { draftOf, save, SIMILAR_PRODUCTS_MOST, whyNotSaved, type Draft } from "./changes";
 import { HoursFields } from "./HoursFields";
 import { LogoFields } from "./LogoFields";
@@ -115,6 +116,12 @@ export function StoreSettingsForm(props: Props) {
           How many products from the same category a product page shows.
         </p>
       </div>
+      <BankFields
+        bank={draft.bank}
+        onChange={(bank) => {
+          change({ bank });
+        }}
+      />
       <p className="told" role="status">
         {outcome.state === "told" ? outcome.words : ""}
       </p>

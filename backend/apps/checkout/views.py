@@ -45,7 +45,10 @@ class CheckoutView(APIView):
     def post(self, request: Request) -> Response:
         asked = CheckoutSerializer(data=request.data, context={"store": services.store_settings()})
         asked.is_valid(raise_exception=True)
-        order = services.create_order(asked.validated_data)
+        try:
+            order = services.create_order(asked.validated_data)
+        except services.CheckoutError as error:
+            return Response({"detail": str(error)}, status=status.HTTP_502_BAD_GATEWAY)
         return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
 
 

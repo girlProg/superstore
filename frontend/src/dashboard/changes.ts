@@ -1,5 +1,5 @@
 import { errorSentences, patch, RequestFailed } from "../api/client";
-import type { Day, HeaderColour, Store, Week } from "../api/types";
+import type { BankTransfer, Day, HeaderColour, Store, Week } from "../api/types";
 import { DAYS } from "../format";
 
 export type Hours = Record<Day, { opens: string; closes: string }>;
@@ -12,6 +12,7 @@ export interface Draft {
   similarProducts: string;
   logoFile: File | null;
   removeLogo: boolean;
+  bank: BankTransfer;
 }
 
 export function draftOf(store: Store): Draft {
@@ -34,6 +35,7 @@ export function draftOf(store: Store): Draft {
     similarProducts: String(store.similar_products),
     logoFile: null,
     removeLogo: false,
+    bank: store.bank_transfer,
   };
 }
 
@@ -71,6 +73,7 @@ export async function save(draft: Draft, token: string): Promise<Store> {
     look: { header: draft.header },
     opening_hours: weekOf(draft.hours),
     similar_products: countOf(draft.similarProducts),
+    bank_transfer: draft.bank,
     ...(draft.removeLogo && draft.logoFile === null ? { logo: null } : {}),
   };
   // The logo travels alone, as a file; it goes first so a refused picture saves nothing.

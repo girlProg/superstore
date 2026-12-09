@@ -62,7 +62,13 @@ def create_order(data: dict[str, Any]) -> Order:
         )
 
     if order.fulfilment == Fulfilment.PAY_NOW and order.payment_method == PaymentMethod.PAYSTACK:
-        _initialize_payment(order, amount=order.subtotal)
+        try:
+            _initialize_payment(order, amount=order.subtotal)
+        except paystack.PaystackError as error:
+            # No way to pay, so no order: a retry must not leave a duplicate behind.
+            order.delete()
+            message = "Paystack could not start the payment. Try again, or pay by bank transfer."
+            raise CheckoutError(message) from error
     return order
 
 
@@ -88,12 +94,18 @@ def confirm_order(order: Order) -> Order:
     confirmed_total = sum(
         (item.line_total for item in order.items.filter(available=True)), start=Decimal(0)
     )
-    order.confirmed_total = confirmed_total
-    order.status = OrderStatus.AWAITING_PAYMENT
-    order.save(update_fields=["confirmed_total", "status"])
-
-    if order.payment_method == PaymentMethod.PAYSTACK:
-        _initialize_payment(order, amount=confirmed_total)
+    try:
+        # One step: if Paystack cannot start the payment, the order stays unconfirmed.
+        with transaction.atomic():
+            order.confirmed_total = confirmed_total
+            order.status = OrderStatus.AWAITING_PAYMENT
+            order.save(update_fields=["confirmed_total", "status"])
+            if order.payment_method == PaymentMethod.PAYSTACK:
+                _initialize_payment(order, amount=confirmed_total)
+    except paystack.PaystackError as error:
+        order.refresh_from_db()
+        message = "Paystack could not start the payment. Try confirming again."
+        raise CheckoutError(message) from error
     send_confirmed_total_email(order)
     return order
 

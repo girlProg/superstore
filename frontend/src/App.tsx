@@ -59,8 +59,16 @@ function Screen({ store, onSaved }: Props) {
   return <ShopScreen store={store} first={first} second={second} />;
 }
 
-// Screens with their own full-page layout draw no basket bar over it.
-const HIDDEN_BASKET_BAR_SCREENS = new Set(["dashboard", "basket", "sign-in", "checkout", "orders"]);
+// Screens with their own full-page layout, or (product) their own add bar at the
+// bottom, draw no basket bar over it.
+const HIDDEN_BASKET_BAR_SCREENS = new Set([
+  "dashboard",
+  "basket",
+  "sign-in",
+  "checkout",
+  "orders",
+  "product",
+]);
 
 function showsBasketBar(first: string): boolean {
   return !HIDDEN_BASKET_BAR_SCREENS.has(first);

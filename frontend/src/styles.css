@@ -641,6 +641,15 @@ h1 {
   font-size: 1.75rem;
 }
 
+/* The basket line borrows the product page's price, without its page padding or size. */
+.basket-item-body .product-price {
+  padding: 2px 0 0;
+}
+
+.basket-item-body .product-price .price {
+  font-size: 1.125rem;
+}
+
 .product-size {
   padding: 4px 16px 0;
   color: var(--ink-soft);
@@ -743,13 +752,19 @@ h1 {
   line-height: 1.4;
 }
 
+/* Also worn by links (Go to checkout), so it centres its own words. */
 .main-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 52px;
+  padding: 0 16px;
   border: 0;
   border-radius: 12px;
   background: var(--ink);
   color: #fff;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -847,13 +862,67 @@ h1 {
 }
 
 .group-category-picker {
-  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 16px 16px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.group-category-picker select {
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid #cfcfcf;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 1rem;
+}
+
+/* A dashboard section's "Add a …" heading lines up with its forms. */
+.photo-form h2 {
+  padding-top: 20px;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.dashboard > h2 {
+  padding: 24px 16px 8px;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+/* Each saved category or group is its own card, as banners are. */
+.category-form,
+.group-form,
+.dashboard > .banner-form {
+  gap: 10px;
+  margin: 0 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
 }
 
 /* FR-17: the dashboard's Product photos section. */
 .photo-picker {
   position: relative;
   padding: 0 16px;
+}
+
+.photo-picker label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.photo-picker input {
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid #cfcfcf;
+  border-radius: 12px;
+  font-size: 1rem;
 }
 
 .photo-picker-results {
@@ -957,12 +1026,14 @@ h1 {
   pointer-events: none;
 }
 
-.round {
+.plus,
+.step {
   display: grid;
   place-items: center;
   border: 0;
   border-radius: 50%;
   background: #fff;
+  color: var(--ink);
   box-shadow: 0 1px 6px rgb(0 0 0 / 18%);
   cursor: pointer;
 }
@@ -1035,6 +1106,22 @@ h1 {
 
 .add-bar .main-button {
   flex: 1;
+}
+
+.add-bar {
+  flex-wrap: wrap;
+}
+
+.in-basket {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.in-basket a {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .basket-bar {
@@ -1269,8 +1356,28 @@ h1 {
   padding-bottom: 88px;
 }
 
+.checkout-sheet h1 {
+  padding-bottom: 12px;
+}
+
 .order-sheet {
   padding-top: 72px;
+}
+
+/* An order's lines have no picture or stepper, so they take the whole row. */
+.order-sheet .basket-item {
+  grid-template-columns: 1fr;
+}
+
+.order-sheet .group {
+  margin-top: 24px;
+  padding: 0 16px;
+}
+
+.order-sheet .group .told,
+.order-sheet .group .notice {
+  margin: 0;
+  padding: 0;
 }
 
 .form {
@@ -1348,7 +1455,9 @@ h1 {
   color: #fff;
 }
 
-.option {
+/* .form .option outranks .form label, which would stack the radio above the words. */
+.option,
+.form .option {
   display: grid;
   grid-template-columns: 20px 1fr;
   column-gap: 10px;

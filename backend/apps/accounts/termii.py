@@ -42,7 +42,8 @@ def _call(path: str, payload: dict[str, Any]) -> None:
         f"{settings.TERMII_BASE_URL}{path}",
         data=body,
         method="POST",
-        headers={"Content-Type": "application/json"},
+        # Named, as for Paystack: some API edges refuse Python's default urllib agent.
+        headers={"Content-Type": "application/json", "User-Agent": "Superstore/1.0"},
     )
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
